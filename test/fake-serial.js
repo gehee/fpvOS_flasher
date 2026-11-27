@@ -249,6 +249,10 @@
           i32(0, 0); str(4, f.cmd === C.SET_TIME ? params.get('noBatteryClock') ? 'set until power-off: no battery clock' : 'set, and kept by the battery clock' : 'OK');
         }));
       }
+      // ?stockRoot=SHA256: a VRX on fpvOS that reports the stock system it keeps
+      if (f.cmd === C.STOCK_ROOT && this.custom && params.get('stockRoot')) {
+        return this.send(f, this.struct(68, (i32, str) => { i32(0, 0); str(4, params.get('stockRoot')); }));
+      }
       return this.send({ ...f, cmd: C.UNKNOWN });
     }
   }

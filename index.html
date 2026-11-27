@@ -221,7 +221,6 @@
   .tool[hidden] { display: none; }
   .tool-name { font-size: 14.5px; color: var(--text); }
   .tool-icon { width: 20px; height: 20px; fill: none; stroke: var(--quiet); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  #stock-how { font-size: 13px; vertical-align: baseline; }
   .tool p { margin: 3px 0 0; color: var(--quiet); font-size: 13.5px; line-height: 1.45; }
   .tool .solid { white-space: nowrap; }
   .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; background: var(--sunk); }
@@ -525,7 +524,7 @@
            (P1 Air, SteadyDigital), else how to flash Caddx's update. -->
       <div class="tool" id="stock-return" hidden>
         <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-4-4 4-4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
-        <div><span class="tool-name">Stock firmware</span><p><span id="stock-return-note"></span> <button type="button" id="stock-how" class="link">How</button></p></div>
+        <div><span class="tool-name">Stock firmware</span><p id="stock-return-note"></p></div>
         <button id="stock-switch" class="solid">Switch to stock</button>
       </div>
     </details>

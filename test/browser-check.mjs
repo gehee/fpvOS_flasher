@@ -511,16 +511,16 @@ async function stockReturn() {
   console.log('--- Back to stock: the Lite bank switch, its refusal, older fpvOS, the VRX');
   const fail = [];
   const card = () => js(`({ shown: !document.querySelector('#tools').hidden && !document.querySelector('#stock-return').hidden,
-    note: document.querySelector('#stock-return-note').textContent, button: !document.querySelector('#stock-switch').hidden, how: !document.querySelector('#stock-how').hidden,
+    note: document.querySelector('#stock-return-note').textContent, button: !document.querySelector('#stock-switch').hidden,
     modes: !document.querySelector('#device-mode').hidden })`);
   await connectedPage('?airFpvos=2026.10.beta4-113-g304b4c7');
   let c = await card();
-  if (!c.shown || c.button || !/^Not available: flash a stock image instead$/.test(c.note) || c.how) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || c.button || !/^Not available: flash a stock image instead$/.test(c.note)) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
   const q = '?airFpvos=2026.11.beta1%2Bg304b4c79';
   await connectedPage(q);
   await js("document.querySelector('#tools').open = true");
   c = await card();
-  if (!c.shown || !c.button || !c.modes || !/^Kept on the other bank/.test(c.note) || c.how) fail.push(`Lite stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || !c.button || !c.modes || !/^Kept on the other bank/.test(c.note)) fail.push(`Lite stock card: ${JSON.stringify(c)}`);
   await shot('stock-return-lite');
   const press = async () => {
     await js("document.querySelector('#stock-switch').click()");
@@ -542,12 +542,7 @@ async function stockReturn() {
   // the standard VRX on fpvOS: no switch, how to restore
   await connectedPage('?device=fpvos');
   c = await card();
-  if (!c.shown || c.button || c.modes || !/restoration bundle/.test(c.note) || !c.how) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
-  await js("document.querySelector('#tools').open = true; document.querySelector('#stock-how').click()");
-  await until("document.querySelector('#ask').open", 3000, 'How dialog');
-  if (!await js("document.querySelector('#ask-cancel').hidden && /restoration bundle made from backups/.test(document.querySelector('#ask-text').textContent)")) fail.push('How dialog');
-  await shot('stock-return-how');
-  await js("document.querySelector('#ask-ok').click()");
+  if (!c.shown || c.button || c.modes || !/^Not available: flash a stock image instead$/.test(c.note)) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
   await js("document.querySelector('#tools').open = true");
   await shot('stock-return-vrx');
   // stock: nothing
@@ -583,6 +578,35 @@ async function rejectedProfile(name, query, file) {
   const disabled = await js("document.querySelector('#flash').disabled");
   const commands = await js('window.__fake.log');
   return disabled && commands.every((c) => /FIND_DEVICE/.test(c)) ? [] : [`${name}: mismatch allowed a flash`];
+}
+
+// Back to stock on a VRX running fpvOS, from Caddx's VRX image: offered when
+// the image's stock system is the one the VRX keeps; the right version named
+// when not; a newer fpvOS asked for when the VRX cannot tell.
+async function caddxRestore(vrx) {
+  console.log('--- a VRX on fpvOS back to stock from Caddx\'s image');
+  const fail = [];
+  const { parseVrx } = await import('../devices/ascent-vrx.js');
+  const { vrxStockRestore } = await import('../stages/vrx-stock-restore.js');
+  const bytes = new Uint8Array(fs.readFileSync(vrx));
+  const own = (await vrxStockRestore(bytes, await parseVrx(bytes))).fingerprint;
+  const text = () => js("document.querySelector('#device').textContent");
+  await connectedPage(`?device=fpvos&stockRoot=${own}`);
+  await chooseFile(vrx);
+  await until("document.querySelector('#device').textContent.includes('Back to stock') && !document.querySelector('#flash').disabled", 15000, 'restore offered');
+  await shot('caddx-restore-ready');
+  const other = own === '65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9'
+    ? '5badd2d1b56064ee2bc2bfdbdae7450fa8c8fefb21daa17a82864ac02044f553' : '65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9';
+  await connectedPage(`?device=fpvos&stockRoot=${other}`);
+  await chooseFile(vrx);
+  await until("/This VRX keeps stock [0-9.]+, not/.test(document.querySelector('#device').textContent)", 15000, 'wrong version named');
+  if (!await js("document.querySelector('#flash').disabled")) fail.push('restore offered for another stock version');
+  await shot('caddx-restore-wrong-version');
+  await connectedPage('?device=fpvos');
+  await chooseFile(vrx);
+  await until("document.querySelector('#device').textContent.includes('install the latest fpvOS first')", 15000, 'older fpvOS');
+  if (!/install the latest fpvOS first/.test(await text())) fail.push('older fpvOS');
+  return fail;
 }
 
 async function offlineArchive(bundle) {
@@ -774,6 +798,7 @@ try {
     failures.push(...await scenario('vrx-unlock-downgrade', '?device=vrx&fw=18_21_10&enforceRollback=1', { reselect: false, file: vrx, source: vrx, profile: 'ascent-vrx', unlock: true }));
     failures.push(...await failedUnlock(vrx));
     failures.push(...await rejectedProfile('air-rejects-vrx', '', vrx));
+    failures.push(...await caddxRestore(vrx));
   }
   failures.push(...await catalogInstall());
   failures.push(...await unitChoice());

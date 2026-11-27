@@ -28,6 +28,7 @@ export const CMD = Object.freeze({
   UPGRADE_STATUS: 118,
   SET_LOCATION: 200,     // fpvOS goggles: the host's time zone and country (location.js)
   SET_TIME: 201,         // fpvOS: the host's clock, ms since 1970 UTC (stages/location.js)
+  STOCK_ROOT: 202,       // fpvOS VRX: its stock system's SHA-256 (stages/vrx-stock-restore.js)
 });
 
 const CMD_NAME = Object.fromEntries(Object.entries(CMD).map(([k, v]) => [v, k]));

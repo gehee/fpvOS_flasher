@@ -11,6 +11,7 @@ import { prepareFirmware, evaluateSelection, flashFirmware, installResult } from
 import { formatBytes } from './devices/common.js';
 import { SEND_LOCATION, syncClock } from './stages/location.js';
 import { hostLocation } from './location.js';
+import { vrxStockRestore, unitStockRoot, VRX_STOCK_ROOTS } from './stages/vrx-stock-restore.js';
 import { browserPrepareSupport, recoveryAppDownload, recoveryAppUrl } from './prepare-support.js';
 
 const isOurs = (port) => !!profileForUsb(port.getInfo());
@@ -457,6 +458,21 @@ async function loadFile(file, catalog = null) {
     return;
   }
   if (state.image !== current) return;   // another file was dropped meanwhile
+  // Caddx's VRX image on a VRX running fpvOS: back to stock, with its kernel
+  // and device tree, when they go with the stock system the VRX keeps
+  if (state.profile?.meta.id === 'fpvos-ar9311' && opened.parsed.profileId === 'ascent-vrx') {
+    current.loading = 'Checking the stock system this VRX keeps';
+    render();
+    const restore = await caddxRestore(opened);
+    if (state.image !== current) return;
+    if (restore.error) {
+      state.image = { file, catalog, error: restore.error };
+      log(`file ${file.name}: ${restore.error}`, 'error');
+      render();
+      return;
+    }
+    opened = restore;
+  }
   const { bytes, name, trail, parsed, md5 } = opened;
   state.image = { file, catalog, ...opened };
   if (catalog && opened.md5 && opened.md5 !== catalog.md5) {
@@ -465,6 +481,41 @@ async function loadFile(file, catalog = null) {
   log(`file ${[...trail, name].join(' > ')}: ${bytes.length} bytes, ${parsed.boardName ?? 'not an image'} `
     + `${parsed.versionText ?? ''}${md5 ? `, md5 ${md5}` : ''}`);
   render();
+}
+
+// A Caddx VRX image for a VRX on fpvOS: the restoration bundle of its stock
+// kernel and device tree, or why not. The VRX keeps the stock system it ran
+// before fpvOS; only that version's kernel goes with it, so the image's stock
+// system must be the one the VRX reports (STOCK_ROOT).
+async function caddxRestore(opened) {
+  if (opened.parsed.errors.length) return { error: opened.parsed.errors[0] };
+  let unit;
+  try {
+    unit = await unitStockRoot(state.session);
+  } catch (e) {
+    log(`stock system: ${e.message}`, 'warn');
+    return { error: /does not know/.test(e.message)
+      ? 'This VRX\'s fpvOS cannot tell which stock image goes with it: install the latest fpvOS first, then choose the stock image again.'
+      : `This VRX's stock system could not be read: ${e.message}` };
+  }
+  let r;
+  try {
+    r = await vrxStockRestore(opened.bytes, opened.parsed);
+  } catch (e) {
+    return { error: e.message };
+  }
+  const keeps = VRX_STOCK_ROOTS[unit];
+  log(`stock system: the VRX keeps ${keeps ?? `one this page does not know (${unit.slice(0, 12)})`}; `
+    + `${opened.name} holds ${r.version} (${r.fingerprint.slice(0, 12)})`);
+  if (r.fingerprint !== unit) {
+    return { error: keeps
+      ? `This VRX keeps stock ${keeps}, not ${r.version}: choose Ascent_G_Gnd_${keeps.replaceAll('.', '_')}.img to go back to stock. Once it runs stock, any Caddx version installs from here.`
+      : `This VRX keeps a stock version this page does not know, not ${r.version}: choose Caddx's image of the version it ran before fpvOS.` };
+  }
+  const image = await prepareFirmware(new File([r.bundle], `caddx-stock-${r.version}.fwu`));
+  image.trail = [...opened.trail, opened.name];
+  image.view.facts.unshift(['Back to stock', `Caddx ${r.version}: its kernel and device tree, from ${opened.name}`]);
+  return image;
 }
 
 // ---------------------------------------------------------------- catalog --
@@ -845,20 +896,12 @@ const STOCK_RETURN_SHORT = Object.freeze({
   bank: 'Kept on the other bank: switching restarts into it',
   'bank-if-kept': 'Kept on the other bank: switching restarts into it',
   flash: 'Not available: flash a stock image instead',
-  restore: 'No copy kept: it takes a restoration bundle',
+  restore: 'Not available: flash a stock image instead',
 });
 const STOCK_RETURN_MORE = Object.freeze({
-  bank: 'The unit keeps its stock firmware on its other bank. Switching restarts it into stock; '
-    + 'to use fpvOS again, install it from this page.',
   // the Lite: stock stays on the other bank after fpvOS went on over it, until an fpvOS update
-  'bank-if-kept': 'If fpvOS went on over the stock firmware, the unit still keeps stock on its other bank: switching '
-    + 'restarts it into stock, and to use fpvOS again you install it from this page. An fpvOS update writes over '
-    + 'that bank, and the unit then refuses; to go back to stock after one, ' + CADDX_AIR_UPDATE,
-  flash: 'This unit keeps no copy of its stock firmware. To go back to stock, ' + CADDX_AIR_UPDATE,
-  restore: 'fpvOS replaced this VRX\'s shared kernel and device tree, and the VRX keeps no copy of the stock ones '
-    + '(its stock system stays on its own bank). Going back to stock takes a restoration bundle made from backups '
-    + 'of those two partitions, taken before fpvOS went on, installed here with Choose a local file. Caddx\'s VRX '
-    + 'update cannot be installed here.',
+  'bank-if-kept': 'An fpvOS update writes over that bank, and the unit then refuses; to go back to stock after one, '
+    + CADDX_AIR_UPDATE,
 });
 const STOCK_SWITCH = new Set(['bank', 'bank-if-kept']);
 // A profile's stockReturn: a kind, or a function of what the unit reports.
@@ -873,7 +916,7 @@ async function switchToStock() {
   const which = stockReturnOf(state.profile, state.info);
   if (!await ask('Switch to stock firmware?', 'The unit restarts into the stock firmware kept on its other bank. '
     + 'fpvOS stays installed but does not start again until you install it from this page.'
-    + (which === 'bank-if-kept' ? ' ' + STOCK_RETURN_MORE[which].replace(/^.*?this page\. /, '') : ''), 'Switch to stock')) return;
+    + (STOCK_RETURN_MORE[which] ? ' ' + STOCK_RETURN_MORE[which] : ''), 'Switch to stock')) return;
   if (state.session !== session || state.busy) return;
   try {
     const r = await state.profile.transport.protocol.deviceMode(session, 'stock');
@@ -902,9 +945,8 @@ async function switchToStock() {
   render();
 }
 
-function ask(title, text, okLabel, { info = false } = {}) {
+function ask(title, text, okLabel) {
   const d = $('ask');
-  $('ask-cancel').hidden = info;
   $('ask-title').textContent = title;
   $('ask-text').textContent = text;
   $('ask-ok').textContent = okLabel;
@@ -975,7 +1017,6 @@ function render() {
   $('device-mode').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info));
   $('stock-return').hidden = !stockReturn;
   $('stock-return-note').textContent = STOCK_RETURN_SHORT[stockReturn] ?? '';
-  $('stock-how').hidden = stockReturn !== 'restore';
   $('stock-switch').hidden = !STOCK_SWITCH.has(stockReturn);
   $('stock-switch').disabled = state.busy || state.connecting;
   $('update-mode').hidden = deviceMode !== 'update';
@@ -1229,10 +1270,6 @@ function init() {
   for (const to of ['normal', 'bridge']) $(`mode-${to}`).onclick = () => { if (deviceModeOf(state.info) !== to) switchDeviceMode(to); };
   $('mode-restart').onclick = () => switchDeviceMode('normal');
   $('stock-switch').onclick = () => switchToStock();
-  $('stock-how').onclick = () => {
-    const more = STOCK_RETURN_MORE[stockReturnOf(state.profile, state.info)];
-    if (more) ask('Back to stock firmware', more, 'Got it', { info: true });
-  };
   $('sync-time').onclick = syncTime;
   $('reselect').onclick = reselect;
   $('flash').onclick = go;
