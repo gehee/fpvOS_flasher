@@ -843,8 +843,8 @@ const CADDX_AIR_UPDATE = 'download Caddx\'s Ascent air unit update and install i
 // confirmation, or behind How where there is no switch.
 const STOCK_RETURN_SHORT = Object.freeze({
   bank: 'Kept on the other bank: switching restarts into it',
-  'bank-if-kept': 'Kept on the other bank, unless an fpvOS update wrote over it',
-  flash: 'No copy kept: Caddx\'s update brings it back',
+  'bank-if-kept': 'Kept on the other bank: switching restarts into it',
+  flash: 'Not available: flash a stock image instead',
   restore: 'No copy kept: it takes a restoration bundle',
 });
 const STOCK_RETURN_MORE = Object.freeze({
@@ -975,7 +975,7 @@ function render() {
   $('device-mode').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info));
   $('stock-return').hidden = !stockReturn;
   $('stock-return-note').textContent = STOCK_RETURN_SHORT[stockReturn] ?? '';
-  $('stock-how').hidden = !stockReturn || STOCK_SWITCH.has(stockReturn);
+  $('stock-how').hidden = stockReturn !== 'restore';
   $('stock-switch').hidden = !STOCK_SWITCH.has(stockReturn);
   $('stock-switch').disabled = state.busy || state.connecting;
   $('update-mode').hidden = deviceMode !== 'update';

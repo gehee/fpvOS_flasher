@@ -515,7 +515,7 @@ async function stockReturn() {
     modes: !document.querySelector('#device-mode').hidden })`);
   await connectedPage('?airFpvos=2026.10.beta4-113-g304b4c7');
   let c = await card();
-  if (!c.shown || c.button || !/^No copy kept/.test(c.note) || !c.how) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || c.button || !/^Not available: flash a stock image instead$/.test(c.note) || c.how) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
   const q = '?airFpvos=2026.11.beta1%2Bg304b4c79';
   await connectedPage(q);
   await js("document.querySelector('#tools').open = true");
