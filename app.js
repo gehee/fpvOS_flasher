@@ -946,17 +946,17 @@ function render() {
   // fpvOS's device modes: the switch, or the way out of update mode. In bridge
   // mode the radio is another device's: nothing to install until it is back.
   const deviceMode = state.session && state.profile?.transport.protocol.deviceMode ? deviceModeOf(state.info) : null;
-  // the switch, under Advanced, on firmware that keeps bridge mode, and always
-  // for a unit already in it: then the only way back, so Advanced opens
-  // installed fpvOS (normal mode): the way back to stock, also under Advanced;
+  // the switch, under Tools, on firmware that keeps bridge mode, and always
+  // for a unit already in it: then the only way back, so Tools opens
+  // installed fpvOS (normal mode): the way back to stock, also under Tools;
   // a unit whose fpvOS service has no device modes (the VRX) is always fpvOS
   const onFpvos = deviceMode === 'normal' || !!state.session && !!info && !!state.profile
     && !state.profile.transport.protocol.deviceMode && state.profile.meta.describe(info).fpvos;
   const stockReturn = onFpvos ? stockReturnOf(state.profile, info) : null;
   const clock = onFpvos && info?.name === 'fpvOS updater' && syncsClock(state.profile);
-  $('advanced').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info) || stockReturn || clock);
-  if (deviceMode === 'bridge' && $('advanced').dataset.mode !== 'bridge') $('advanced').open = true;
-  $('advanced').dataset.mode = deviceMode ?? '';
+  $('tools').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info) || stockReturn || clock);
+  if (deviceMode === 'bridge' && $('tools').dataset.mode !== 'bridge') $('tools').open = true;
+  $('tools').dataset.mode = deviceMode ?? '';
   for (const to of ['normal', 'bridge']) {
     $(`mode-${to}`).setAttribute('aria-checked', String(deviceMode === to));
     $(`mode-${to}`).disabled = state.busy || state.connecting || !deviceModeRequest(deviceMode, to) && deviceMode !== to;
