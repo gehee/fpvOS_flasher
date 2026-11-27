@@ -479,6 +479,25 @@ async function deviceModes() {
   return fail;
 }
 
+// The VRX Pro on fpvOS: no install here (an SD card), its Tools open with
+// Clock, Device mode and how stock comes back; bridge mode not kept.
+async function vrxProTools() {
+  console.log('--- VRX Pro on fpvOS: Tools only (clock, device mode), no install');
+  const fail = [];
+  await connectedPage('?device=vrxpro');
+  const s = await js(`({ name: document.querySelector('#device-name').textContent, firmware: !document.querySelector('#firmware').hidden,
+    note: !document.querySelector('#installs-elsewhere').hidden, open: document.querySelector('#tools').open,
+    clock: !document.querySelector('#clock').hidden, modes: !document.querySelector('#device-mode').hidden,
+    stock: document.querySelector('#stock-return-note').textContent, switch: !document.querySelector('#stock-switch').hidden })`);
+  if (s.name !== 'Caddx Ascent VRX Pro' || s.firmware || !s.note || !s.open || !s.clock || !s.modes || s.switch
+    || !/SD card/.test(s.stock)) fail.push(`VRX Pro: ${JSON.stringify(s)}`);
+  await shot('vrx-pro-tools');
+  await js("document.querySelector('#sync-time').click()");
+  await until("/^Set [0-9].* · kept by the battery clock$/.test(document.querySelector('#clock-note').textContent)", 8000, 'VRX Pro clock set');
+  if (String(await js('window.__fake.clockRequests')) !== '200,201') fail.push('VRX Pro clock requests');
+  return fail;
+}
+
 // Sync time: on an fpvOS goggle, the zone then the clock, and what the unit
 // did with it; not on stock, not on an air unit.
 async function syncTime() {
@@ -815,6 +834,7 @@ try {
   failures.push(...await deviceModes());
   failures.push(...await stockReturn());
   failures.push(...await syncTime());
+  failures.push(...await vrxProTools());
   failures.push(...await p1OnFpvos());
   failures.push(...await looks());
 } catch (e) {

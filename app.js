@@ -866,7 +866,7 @@ async function switchDeviceMode(to) {
 // goggle's), now. The note says what the unit did with the time: kept by its
 // battery clock, or only until it is switched off.
 const clockNote = () => `From this computer: ${hostLocation().zone || 'its time zone'}`;
-const syncsClock = (profile) => !!profile?.stages?.postflash?.includes(SEND_LOCATION);
+const syncsClock = (profile) => !!profile?.meta.clock || !!profile?.stages?.postflash?.includes(SEND_LOCATION);
 async function syncTime() {
   const session = state.session;
   if (!session || state.busy || state.syncing) return;
@@ -900,6 +900,8 @@ const STOCK_RETURN_SHORT = Object.freeze({
   'bank-if-kept': 'Kept on the other bank: switching restarts into it',
   flash: 'Not available: flash a stock image instead',
   restore: 'Not available: flash a stock image instead',
+  // the VRX Pro: fpvOS runs from its SD card, stock stays on its flash
+  card: 'Take out the fpvOS SD card: it starts stock',
 });
 const STOCK_RETURN_MORE = Object.freeze({
   // the Lite: stock stays on the other bank after fpvOS went on over it, until an fpvOS update
@@ -1012,6 +1014,9 @@ function render() {
   $('tools').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info) || stockReturn || clock);
   if (deviceMode === 'bridge' && $('tools').dataset.mode !== 'bridge') $('tools').open = true;
   $('tools').dataset.mode = deviceMode ?? '';
+  // a unit this page only has Tools for (the VRX Pro): open them once
+  if (state.profile?.meta.installs === false && !$('tools').hidden && $('tools').dataset.unit !== state.profile.meta.id) $('tools').open = true;
+  $('tools').dataset.unit = $('tools').hidden ? '' : state.profile?.meta.id ?? '';
   for (const to of ['normal', 'bridge']) {
     $(`mode-${to}`).setAttribute('aria-checked', String(deviceMode === to));
     $(`mode-${to}`).disabled = state.busy || state.connecting || !deviceModeRequest(deviceMode, to) && deviceMode !== to;
@@ -1029,7 +1034,8 @@ function render() {
   $('sync-time').disabled = state.busy || state.connecting || !!state.syncing;
   $('clock-note').textContent = state.clockNote ?? clockNote();
   $('mode-restart').disabled = state.busy || state.connecting;
-  $('firmware').hidden = deviceMode === 'bridge' || !!state.stranded;
+  $('firmware').hidden = deviceMode === 'bridge' || !!state.stranded || state.profile?.meta.installs === false;
+  $('installs-elsewhere').hidden = !(state.profile?.meta.installs === false && deviceMode !== 'bridge');
   const about = info && state.profile ? state.profile.meta.describe(info) : null;
   $('device-name').textContent = about?.model ?? (state.stranded ? `${state.stranded.meta.updateModeModel}, in update mode`
     : info ? 'Unsupported device' : 'Connecting…');

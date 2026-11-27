@@ -35,6 +35,9 @@ const HARDWARE = {
     usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
   'fpvos-steadydigital': { info: { ...FPVOS_INFO, hardware: 'SteadyDigital', serial: 'fpvos-steadydigital' },
     usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
+  // installed from an SD card: Tools only (its device mode and clock)
+  'fpvos-vrx-pro': { info: { ...FPVOS_INFO, hardware: 'ASCENT_VRX_PRO', serial: 'fpvos-ascent-vrx-pro' },
+    usb: { usbVendorId: 0x1d77, usbProductId: 0xa4a2 } },
 };
 const BOARD_IDS = { 'fpvos-ar9311': 485, 'fpvos-p1-air': 1345409867, 'fpvos-p1-gnd': 1345406788, 'fpvos-steadydigital': 21316 };
 const FPVOS_SHARED_USB = { usbVendorId: 0x1d6b, usbProductId: 0x0104 };
@@ -68,8 +71,13 @@ test('the registry holds exactly the supported boards, each with a complete defi
     assert.equal(typeof p.meta.identity.matches, 'function', `${id} identity`);
     assert.equal(typeof p.meta.image.parse, 'function', `${id} image.parse`);
     assert.equal(typeof p.meta.image.detect, 'function', `${id} image.detect`);
-    assert.ok(p.meta.notices?.flash, `${id} flash notice`);
-    assert.ok(p.stages && Array.isArray(p.stages.flash) && p.stages.flash.length, `${id} flash stages`);
+    // a board this page installs nothing on (the VRX Pro) has neither
+    if (p.meta.installs !== false) {
+      assert.ok(p.meta.notices?.flash, `${id} flash notice`);
+      assert.ok(p.stages && Array.isArray(p.stages.flash) && p.stages.flash.length, `${id} flash stages`);
+    } else {
+      assert.equal(p.meta.image.detect(new Uint8Array(512)), false, `${id} takes no image`);
+    }
     assert.ok(p.transport, `${id} transport`);
   }
 });
