@@ -213,20 +213,18 @@
     border-left: 3px solid var(--data); background: color-mix(in srgb, var(--data) 9%, transparent);
   }
   .notice button { margin-left: 10px; }
-  #clock { margin-top: 12px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
-  #clock .label { color: var(--quiet); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-  #clock p { flex-basis: 100%; margin: 0; color: var(--quiet); }
   #start-note { margin: 14px 0 6px; }
   #tools { margin-top: 16px; }
-  #device-mode { margin-top: 12px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
-  #device-mode .label { color: var(--quiet); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  #tools[open] > summary { margin-bottom: 6px; }
+  .tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 18px;
+    padding: 14px 0; border-top: 1px solid var(--line); }
+  .tool[hidden] { display: none; }
+  .tool-name { font-size: 14.5px; color: var(--text); }
+  .tool p { margin: 3px 0 0; color: var(--quiet); font-size: 13.5px; line-height: 1.45; }
+  .tool .solid { white-space: nowrap; }
   .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; background: var(--sunk); }
   .segmented button { border: none; padding: 7px 18px; border-radius: 6px; }
   .segmented button[aria-checked="true"] { background: var(--data); color: var(--ground); opacity: 1; }
-  #device-mode-note { flex-basis: 100%; margin: 0; color: var(--quiet); font-size: 13.5px; }
-  #stock-return { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-  #stock-return .label { color: var(--quiet); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-  #stock-return-note { margin: 6px 0 10px; color: var(--quiet); font-size: 13.5px; }
 
   /* the HUD's segmented track: cyan blocks while running, lime when done */
   .track {
@@ -316,6 +314,8 @@
   [hidden] { display: none !important; }
 
   @media (max-width: 520px) {
+    .tool { grid-template-columns: minmax(0, 1fr); }
+    .tool > :last-child { justify-self: start; }
     section.panel { padding: 14px; }
     dl { grid-template-columns: 1fr; gap: 0; }
     dd { margin-bottom: 8px; }
@@ -503,27 +503,25 @@
          device modes, normal, or the unit's AR8030 on USB for another device. -->
     <details id="tools" hidden>
       <summary>Tools</summary>
-      <div id="device-mode">
-        <span class="label" id="device-mode-label">Device mode</span>
+      <!-- One row per tool: what it is and where it stands, then its action. -->
+      <!-- An fpvOS goggle's clock and time zone, from this computer (also sent
+           by itself after every install). -->
+      <div class="tool" id="clock" hidden>
+        <div><span class="tool-name">Clock</span><p id="clock-note"></p></div>
+        <button id="sync-time" class="solid">Sync time</button>
+      </div>
+      <div class="tool" id="device-mode" hidden>
+        <div><span class="tool-name" id="device-mode-label">Device mode</span><p id="device-mode-note"></p></div>
         <div class="segmented" role="radiogroup" aria-labelledby="device-mode-label">
           <button id="mode-normal" role="radio">Normal</button>
           <button id="mode-bridge" role="radio">Bridge</button>
         </div>
-        <p id="device-mode-note"></p>
-      </div>
-      <!-- An fpvOS goggle's clock and time zone, from this computer (also sent
-           by itself after every install). -->
-      <div id="clock" hidden>
-        <span class="label">Clock</span>
-        <button id="sync-time">Sync time</button>
-        <p id="clock-note"></p>
       </div>
       <!-- Back to the unit's stock firmware: a bank switch where stock is kept
            (P1 Air, SteadyDigital), else how to flash Caddx's update. -->
-      <div id="stock-return" hidden>
-        <span class="label">Stock firmware</span>
-        <p id="stock-return-note"></p>
-        <button id="stock-switch">Switch to stock firmware</button>
+      <div class="tool" id="stock-return" hidden>
+        <div><span class="tool-name">Stock firmware</span><p id="stock-return-note"></p></div>
+        <button id="stock-switch" class="solid">Switch to stock</button>
       </div>
     </details>
   </section>
