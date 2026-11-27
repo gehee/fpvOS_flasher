@@ -505,12 +505,15 @@ async function caddxRestore(opened) {
     return { error: e.message };
   }
   const keeps = VRX_STOCK_ROOTS[unit];
-  log(`stock system: the VRX keeps ${keeps ?? `one this page does not know (${unit.slice(0, 12)})`}; `
+  const named = (k) => `${k.version} (built ${k.built})`;
+  log(`stock system: the VRX keeps ${keeps ? named(keeps) : `one this page does not know (${unit.slice(0, 12)})`}; `
     + `${opened.name} holds ${r.version} (${r.fingerprint.slice(0, 12)})`);
   if (r.fingerprint !== unit) {
-    return { error: keeps
-      ? `This VRX keeps stock ${keeps}, not ${r.version}: choose Ascent_G_Gnd_${keeps.replaceAll('.', '_')}.img to go back to stock. Once it runs stock, any Caddx version installs from here.`
-      : `This VRX keeps a stock version this page does not know, not ${r.version}: choose Caddx's image of the version it ran before fpvOS.` };
+    return { error: !keeps
+      ? `This VRX keeps a stock version this page does not know, not this ${r.version}: choose Caddx's image of the version it ran before fpvOS.`
+      : keeps.version === r.version
+        ? `This VRX keeps another build of stock ${keeps.version} than this file: Caddx published ${keeps.version} more than once. Choose the Ascent_G_Gnd_${keeps.version.replaceAll('.', '_')}.img built ${keeps.built}.`
+        : `This VRX keeps stock ${named(keeps)}, not ${r.version}: choose Ascent_G_Gnd_${keeps.version.replaceAll('.', '_')}.img to go back to stock. Once it runs stock, any Caddx version installs from here.` };
   }
   const image = await prepareFirmware(new File([r.bundle], `caddx-stock-${r.version}.fwu`));
   image.trail = [...opened.trail, opened.name];

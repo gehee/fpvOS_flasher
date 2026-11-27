@@ -9,11 +9,15 @@ import { crc32 } from '../checksum.js';
 import { CMD } from '../transports/ascent.js';
 
 // The stock systems of Caddx's VRX releases (UBI volume 0 of userapp0, cut at
-// the SquashFS's bytes_used): what a VRX on fpvOS reports for each.
+// the SquashFS's bytes_used): what a VRX on fpvOS reports for each, with the
+// build date its /etc/app.version gives. Caddx published 17.5.8 twice, with
+// different systems and kernels: the version alone does not say which.
 export const VRX_STOCK_ROOTS = Object.freeze({
-  '5badd2d1b56064ee2bc2bfdbdae7450fa8c8fefb21daa17a82864ac02044f553': '18.21.10',
-  '65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9': '17.5.8',
-  'b76427f86a9800ee3428bee38d48a9e32fef8e169e8543fdf94a7eb35ff128a5': '16.5.7',
+  '8be9f28a1e0d26e8f8ccca3d721ac863c75f26ec0f261a67a40c71f9ac1012a5': { version: '19.1.1', built: '2026-11-18' },
+  '5badd2d1b56064ee2bc2bfdbdae7450fa8c8fefb21daa17a82864ac02044f553': { version: '18.21.10', built: '2026-08-14' },
+  '65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9': { version: '17.5.8', built: '2026-05-13' },
+  'f5348a8537d1ca4b24807bbe88bd4d9eb8220dbd0bd52dd17fa5368c3f0136cc': { version: '17.5.8', built: '2026-04-20' },
+  'b76427f86a9800ee3428bee38d48a9e32fef8e169e8543fdf94a7eb35ff128a5': { version: '16.5.7', built: '2026-01-22' },
 });
 
 const PEB = 0x20000;

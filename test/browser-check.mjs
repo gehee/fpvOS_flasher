@@ -599,9 +599,17 @@ async function caddxRestore(vrx) {
     ? '5badd2d1b56064ee2bc2bfdbdae7450fa8c8fefb21daa17a82864ac02044f553' : '65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9';
   await connectedPage(`?device=fpvos&stockRoot=${other}`);
   await chooseFile(vrx);
-  await until("/This VRX keeps stock [0-9.]+, not/.test(document.querySelector('#device').textContent)", 15000, 'wrong version named');
+  await until("/This VRX keeps stock [0-9.]+ \\(built [0-9-]+\\), not/.test(document.querySelector('#device').textContent)", 15000, 'wrong version named');
   if (!await js("document.querySelector('#flash').disabled")) fail.push('restore offered for another stock version');
   await shot('caddx-restore-wrong-version');
+  // Caddx published 17.5.8 twice: the other build is named by its date
+  const builds = ['65ecb4824e8cf0b497f504a39117d00ea18a5108285f032c65dc2e078f1f18b9', 'f5348a8537d1ca4b24807bbe88bd4d9eb8220dbd0bd52dd17fa5368c3f0136cc'];
+  if (builds.includes(own)) {
+    await connectedPage(`?device=fpvos&stockRoot=${builds.find((b) => b !== own)}`);
+    await chooseFile(vrx);
+    await until("/another build of stock 17\\.5\\.8 than this file.*built 2026-0[45]-/.test(document.querySelector('#device').textContent)", 15000, 'other 17.5.8 build named');
+    await shot('caddx-restore-other-build');
+  }
   await connectedPage('?device=fpvos');
   await chooseFile(vrx);
   await until("document.querySelector('#device').textContent.includes('install the latest fpvOS first')", 15000, 'older fpvOS');
