@@ -479,6 +479,30 @@ async function deviceModes() {
   return fail;
 }
 
+// Sync time: on an fpvOS goggle, the zone then the clock, and what the unit
+// did with it; not on stock, not on an air unit.
+async function syncTime() {
+  console.log('--- Sync time: an fpvOS goggle, one with no battery clock, stock, an air unit');
+  const fail = [];
+  await connectedPage('?device=fpvos');
+  if (await js("document.querySelector('#clock').hidden || document.querySelector('#advanced').hidden")) fail.push('no Sync time on an fpvOS goggle');
+  await js("document.querySelector('#advanced').open = true");
+  const before = Date.now();
+  await js("document.querySelector('#sync-time').click()");
+  await until("/^Clock set to /.test(document.querySelector('#clock-note').textContent)", 8000, 'clock set');
+  const sent = await js('({ cmds: window.__fake.clockRequests, at: window.__fake.clockSet })');
+  if (String(sent.cmds) !== '200,201' || !(sent.at >= before - 1000 && sent.at <= Date.now() + 1000)) fail.push(`clock requests: ${JSON.stringify(sent)}`);
+  await shot('sync-time');
+  await connectedPage('?device=fpvos&noBatteryClock=1');
+  await js("document.querySelector('#sync-time').click()");
+  await until("/until the unit is switched off/.test(document.querySelector('#clock-note').textContent)", 8000, 'no battery clock note');
+  await connectedPage('?device=vrx');
+  if (!await js("document.querySelector('#clock').hidden")) fail.push('Sync time on stock');
+  await connectedPage('?airFpvos=2026.11.beta1%2Bg304b4c79');
+  if (!await js("document.querySelector('#clock').hidden")) fail.push('Sync time on an air unit');
+  return fail;
+}
+
 // The way back to stock under Advanced: the Lite's bank switch on fpvOS from
 // 2026.11.beta1 (refused when an fpvOS update wrote over the stock bank, with
 // Caddx's update as the way instead), the reflash note on older fpvOS, the
@@ -752,6 +776,7 @@ try {
   failures.push(...await testBuilds());
   failures.push(...await deviceModes());
   failures.push(...await stockReturn());
+  failures.push(...await syncTime());
   failures.push(...await p1OnFpvos());
   failures.push(...await looks());
 } catch (e) {

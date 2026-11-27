@@ -240,6 +240,15 @@
         }
         return undefined;
       }
+      // an fpvOS goggle's clock and zone (the P1 ground units keep the time
+      // on a battery clock; ?noBatteryClock for one that does not)
+      if ((f.cmd === C.SET_LOCATION || f.cmd === C.SET_TIME) && this.custom && this.mode === 'normal') {
+        (fake.clockRequests ??= []).push(f.cmd);
+        if (f.cmd === C.SET_TIME) fake.clockSet = Number(new DataView(f.payload.buffer, f.payload.byteOffset, 8).getBigUint64(0, true));
+        return this.send(f, this.struct(68, (i32, str) => {
+          i32(0, 0); str(4, f.cmd === C.SET_TIME ? params.get('noBatteryClock') ? 'set until power-off: no battery clock' : 'set, and kept by the battery clock' : 'OK');
+        }));
+      }
       return this.send({ ...f, cmd: C.UNKNOWN });
     }
   }

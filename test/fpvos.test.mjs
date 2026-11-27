@@ -160,6 +160,11 @@ function fakeSession(image, opts = {}) {
         session.location = payload;
         if (opts.noLocation) { p.writeInt32LE(-1, 0); p.write('location not kept on this unit', 4); }
       }
+      if (cmd === CMD.SET_TIME) {
+        session.time = payload;
+        if (opts.noTime) throw new Error(`The unit does not know SET_TIME.`);
+        p.write('set, and kept by the battery clock', 4);
+      }
       if (cmd === CMD.FILE_DATA || cmd === CMD.FILE_END) {
         received += payload?.length ?? 0;
         p.writeUInt32LE(payload?.length ?? 0, 0); p.writeUInt32LE(received + (opts.badCount ? 1 : 0), 4); p.writeUInt32LE(image.bytes.length, 8);
@@ -246,19 +251,22 @@ test('after a flash the goggle gets this computer\'s time zone, once it runs fpv
   const td = new TextDecoder(), text = (p, a, b) => td.decode(p.subarray(a, b)).replace(/\0+$/, '');
   {
     const logs = [], session = fakeSession(image);
-    await flashFirmware(session, FPVOS_AR9311, image, { info, location: where, log: (m, l = 'info') => logs.push(`${l} ${m}`) });
-    assert.equal(session.calls.at(-1), CMD.SET_LOCATION);
+    await flashFirmware(session, FPVOS_AR9311, image, { info, location: where, now: () => 1795000000123, log: (m, l = 'info') => logs.push(`${l} ${m}`) });
+    assert.deepEqual(session.calls.slice(-2), [CMD.SET_LOCATION, CMD.SET_TIME]);
+    assert.equal(new DataView(session.time.buffer, session.time.byteOffset, 8).getBigUint64(0, true), 1795000000123n);
+    assert.ok(logs.some((l) => /clock to 2026-11-18T.*kept by the battery clock/.test(l)), logs.join('\n'));
     assert.deepEqual([text(session.location, 0, 64), text(session.location, 64, 128), text(session.location, 128)], [where.tz, where.zone, where.country]);
     assert.ok(logs.some((l) => /time zone Europe\/Paris/.test(l)), logs.join('\n'));
   }
   // the SteadyDigital's flash runs the same steps
   assert.deepEqual(getProfile('fpvos-steadydigital').stages.postflash, FPVOS_AR9311.stages.postflash);
-  const logs = [], older = fakeSession(image, { noLocation: true });
+  const logs = [], older = fakeSession(image, { noLocation: true, noTime: true });
   assert.equal((await flashFirmware(older, FPVOS_AR9311, image, { info, location: where, log: (m, l = 'info') => logs.push(`${l} ${m}`) })).firmware, image.parsed.sha256);
   assert.ok(logs.some((l) => /^warn the goggle did not take .*location not kept/.test(l)), logs.join('\n'));
+  assert.ok(logs.some((l) => /^warn the goggle did not take this computer's time: .*SET_TIME/.test(l)), logs.join('\n'));
   const off = fakeSession(image);
   await flashFirmware(off, FPVOS_AR9311, image, { info, location: false });
-  assert.ok(!off.calls.includes(CMD.SET_LOCATION));
+  assert.ok(!off.calls.includes(CMD.SET_LOCATION) && !off.calls.includes(CMD.SET_TIME));
 });
 
 test('air units are not given a location', () => {

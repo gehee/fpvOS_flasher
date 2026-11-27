@@ -213,6 +213,9 @@
     border-left: 3px solid var(--data); background: color-mix(in srgb, var(--data) 9%, transparent);
   }
   .notice button { margin-left: 10px; }
+  #clock { margin-top: 12px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+  #clock .label { color: var(--quiet); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  #clock p { flex-basis: 100%; margin: 0; color: var(--quiet); }
   #start-note { margin: 14px 0 6px; }
   #advanced { margin-top: 16px; }
   #device-mode { margin-top: 12px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
@@ -507,6 +510,13 @@
           <button id="mode-bridge" role="radio">Bridge</button>
         </div>
         <p id="device-mode-note"></p>
+      </div>
+      <!-- An fpvOS goggle's clock and time zone, from this computer (also sent
+           by itself after every install). -->
+      <div id="clock" hidden>
+        <span class="label">Clock</span>
+        <button id="sync-time">Sync time</button>
+        <p id="clock-note"></p>
       </div>
       <!-- Back to the unit's stock firmware: a bank switch where stock is kept
            (P1 Air, SteadyDigital), else how to flash Caddx's update. -->

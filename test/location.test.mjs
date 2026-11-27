@@ -40,3 +40,10 @@ test('SET_LOCATION payload: fields NUL-padded, nothing a shell would see', () =>
   assert.throws(() => encodeLocation({ tz: 'UTC0', country: 'FRA' }));
   assert.throws(() => encodeLocation({ tz: 'X'.repeat(64) }));
 });
+
+test('SET_TIME payload: milliseconds since 1970, little-endian', async () => {
+  const { encodeTime } = await import('../stages/location.js');
+  const p = encodeTime(1795000000123);
+  assert.equal(p.length, 8);
+  assert.equal(new DataView(p.buffer).getBigUint64(0, true), 1795000000123n);
+});

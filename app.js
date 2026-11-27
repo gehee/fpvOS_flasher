@@ -9,6 +9,7 @@ import {
 } from './devices/index.js';
 import { prepareFirmware, evaluateSelection, flashFirmware, installResult } from './flasher.js';
 import { formatBytes } from './devices/common.js';
+import { SEND_LOCATION, syncClock } from './stages/location.js';
 import { browserPrepareSupport, recoveryAppDownload, recoveryAppUrl } from './prepare-support.js';
 
 const isOurs = (port) => !!profileForUsb(port.getInfo());
@@ -808,6 +809,30 @@ async function switchDeviceMode(to) {
   render();
 }
 
+// Sync time: the time zone and clock an install sends by itself (an fpvOS
+// goggle's), now. The note says what the unit did with the time: kept by its
+// battery clock, or only until it is switched off.
+const CLOCK_NOTE = 'Sets the unit\'s clock and time zone from this computer\'s.';
+const syncsClock = (profile) => !!profile?.stages?.postflash?.includes(SEND_LOCATION);
+async function syncTime() {
+  const session = state.session;
+  if (!session || state.busy || state.syncing) return;
+  state.syncing = true; state.clockNote = 'Setting the time…';
+  render();
+  try {
+    const r = await syncClock(session, { log });
+    state.clockNote = !r.time ? (r.location ? 'Time zone set; this firmware cannot set the clock: install a newer fpvOS.'
+      : 'The unit did not take the time: see the log.')
+      : /power-off/.test(r.time) ? `Clock set to ${new Date().toLocaleTimeString()} until the unit is switched off (no battery clock).`
+      : `Clock set to ${new Date().toLocaleTimeString()}${r.location ? ` (${r.location.zone || r.location.tz})` : ''}.`;
+  } catch (e) {
+    state.clockNote = `Sync failed: ${e.message}`;
+  } finally {
+    state.syncing = false;
+    if (state.session === session) render();
+  }
+}
+
 // Back to stock where the unit keeps it on its other bank (P1 Air,
 // SteadyDigital, and the Lite when fpvOS went on over stock): the updater's
 // "stock" request selects that bank and restarts. fpvOS stays on its own
@@ -928,7 +953,8 @@ function render() {
   const onFpvos = deviceMode === 'normal' || !!state.session && !!info && !!state.profile
     && !state.profile.transport.protocol.deviceMode && state.profile.meta.describe(info).fpvos;
   const stockReturn = onFpvos ? stockReturnOf(state.profile, info) : null;
-  $('advanced').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info) || stockReturn);
+  const clock = onFpvos && info?.name === 'fpvOS updater' && syncsClock(state.profile);
+  $('advanced').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info) || stockReturn || clock);
   if (deviceMode === 'bridge' && $('advanced').dataset.mode !== 'bridge') $('advanced').open = true;
   $('advanced').dataset.mode = deviceMode ?? '';
   for (const to of ['normal', 'bridge']) {
@@ -942,6 +968,11 @@ function render() {
   $('stock-switch').hidden = !STOCK_SWITCH.has(stockReturn);
   $('stock-switch').disabled = state.busy || state.connecting;
   $('update-mode').hidden = deviceMode !== 'update';
+  // the goggle's clock: on installed fpvOS whose installs send it (not air units)
+  $('clock').hidden = !clock || deviceMode === 'bridge';
+  if ($('clock').hidden) state.clockNote = null;
+  $('sync-time').disabled = state.busy || state.connecting || !!state.syncing;
+  $('clock-note').textContent = state.clockNote ?? CLOCK_NOTE;
   $('mode-restart').disabled = state.busy || state.connecting;
   $('firmware').hidden = deviceMode === 'bridge' || !!state.stranded;
   const about = info && state.profile ? state.profile.meta.describe(info) : null;
@@ -1187,6 +1218,7 @@ function init() {
   for (const to of ['normal', 'bridge']) $(`mode-${to}`).onclick = () => { if (deviceModeOf(state.info) !== to) switchDeviceMode(to); };
   $('mode-restart').onclick = () => switchDeviceMode('normal');
   $('stock-switch').onclick = () => switchToStock();
+  $('sync-time').onclick = syncTime;
   $('reselect').onclick = reselect;
   $('flash').onclick = go;
   $('release').onchange = () => pick($('release').value);
