@@ -10,6 +10,7 @@ import {
 import { prepareFirmware, evaluateSelection, flashFirmware, installResult } from './flasher.js';
 import { formatBytes } from './devices/common.js';
 import { SEND_LOCATION, syncClock } from './stages/location.js';
+import { hostLocation } from './location.js';
 import { browserPrepareSupport, recoveryAppDownload, recoveryAppUrl } from './prepare-support.js';
 
 const isOurs = (port) => !!profileForUsb(port.getInfo());
@@ -757,10 +758,8 @@ async function networkMode() {
 // in normal mode again.
 const bridgeKept = () => state.profile?.meta.bridgeKept !== false;
 const DEVICE_MODE_ABOUT = Object.freeze({
-  normal: () => 'Normal: the unit flies with its own radio.',
-  bridge: () => 'Bridge: its AR8030 radio chip is on USB, for a computer to use as its own. ' + (bridgeKept()
-    ? 'It stays in bridge mode, also after a power cycle, until you switch it back here.'
-    : 'It stays in bridge mode until you switch it back here or it restarts: it starts in normal mode.'),
+  normal: () => 'Normal: the unit uses its own radio',
+  bridge: () => `Bridge: its radio is on USB for another device, until ${bridgeKept() ? 'you switch it back here' : 'it restarts'}`,
 });
 const DEVICE_MODE_ASK = Object.freeze({
   normal: () => 'The unit stops being a USB radio and flies with its own radio again.',
@@ -812,7 +811,7 @@ async function switchDeviceMode(to) {
 // Sync time: the time zone and clock an install sends by itself (an fpvOS
 // goggle's), now. The note says what the unit did with the time: kept by its
 // battery clock, or only until it is switched off.
-const CLOCK_NOTE = 'Sets the unit\'s clock and time zone from this computer\'s.';
+const clockNote = () => `From this computer: ${hostLocation().zone || 'its time zone'}`;
 const syncsClock = (profile) => !!profile?.stages?.postflash?.includes(SEND_LOCATION);
 async function syncTime() {
   const session = state.session;
@@ -821,10 +820,10 @@ async function syncTime() {
   render();
   try {
     const r = await syncClock(session, { log });
-    state.clockNote = !r.time ? (r.location ? 'Time zone set; this firmware cannot set the clock: install a newer fpvOS.'
-      : 'The unit did not take the time: see the log.')
-      : /power-off/.test(r.time) ? `Clock set to ${new Date().toLocaleTimeString()} until the unit is switched off (no battery clock).`
-      : `Clock set to ${new Date().toLocaleTimeString()}${r.location ? ` (${r.location.zone || r.location.tz})` : ''}.`;
+    const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const zone = r.location ? ` · ${r.location.zone || r.location.tz}` : '';
+    state.clockNote = !r.time ? (r.location ? 'Time zone set; this fpvOS cannot set the clock yet' : 'Not set: see the log')
+      : `Set ${at} from this computer${zone} · ${/power-off/.test(r.time) ? 'until it is switched off' : 'kept by the battery clock'}`;
   } catch (e) {
     state.clockNote = `Sync failed: ${e.message}`;
   } finally {
@@ -840,7 +839,15 @@ async function syncTime() {
 // stock copy are told how to get stock back.
 const CADDX_AIR_UPDATE = 'download Caddx\'s Ascent air unit update and install it here with Choose a local file: '
   + 'it replaces fpvOS.';
-const STOCK_RETURN_NOTE = Object.freeze({
+// One line under Stock firmware; the rest (STOCK_RETURN_MORE) in the switch's
+// confirmation, or behind How where there is no switch.
+const STOCK_RETURN_SHORT = Object.freeze({
+  bank: 'Kept on the other bank: switching restarts into it',
+  'bank-if-kept': 'Kept on the other bank, unless an fpvOS update wrote over it',
+  flash: 'No copy kept: Caddx\'s update brings it back',
+  restore: 'No copy kept: it takes a restoration bundle',
+});
+const STOCK_RETURN_MORE = Object.freeze({
   bank: 'The unit keeps its stock firmware on its other bank. Switching restarts it into stock; '
     + 'to use fpvOS again, install it from this page.',
   // the Lite: stock stays on the other bank after fpvOS went on over it, until an fpvOS update
@@ -863,8 +870,10 @@ const stockReturnOf = (profile, info) => {
 async function switchToStock() {
   const session = state.session;
   if (!session || state.busy || !STOCK_SWITCH.has(stockReturnOf(state.profile, state.info))) return;
+  const which = stockReturnOf(state.profile, state.info);
   if (!await ask('Switch to stock firmware?', 'The unit restarts into the stock firmware kept on its other bank. '
-    + 'fpvOS stays installed but does not start again until you install it from this page.', 'Switch to stock')) return;
+    + 'fpvOS stays installed but does not start again until you install it from this page.'
+    + (which === 'bank-if-kept' ? ' ' + STOCK_RETURN_MORE[which].replace(/^.*?this page\. /, '') : ''), 'Switch to stock')) return;
   if (state.session !== session || state.busy) return;
   try {
     const r = await state.profile.transport.protocol.deviceMode(session, 'stock');
@@ -893,8 +902,9 @@ async function switchToStock() {
   render();
 }
 
-function ask(title, text, okLabel) {
+function ask(title, text, okLabel, { info = false } = {}) {
   const d = $('ask');
+  $('ask-cancel').hidden = info;
   $('ask-title').textContent = title;
   $('ask-text').textContent = text;
   $('ask-ok').textContent = okLabel;
@@ -964,7 +974,8 @@ function render() {
   $('device-mode-note').textContent = DEVICE_MODE_ABOUT[deviceMode]?.() ?? '';
   $('device-mode').hidden = !(deviceMode === 'bridge' || deviceMode === 'normal' && state.profile.meta.deviceModes?.(state.info));
   $('stock-return').hidden = !stockReturn;
-  $('stock-return-note').textContent = STOCK_RETURN_NOTE[stockReturn] ?? '';
+  $('stock-return-note').textContent = STOCK_RETURN_SHORT[stockReturn] ?? '';
+  $('stock-how').hidden = !stockReturn || STOCK_SWITCH.has(stockReturn);
   $('stock-switch').hidden = !STOCK_SWITCH.has(stockReturn);
   $('stock-switch').disabled = state.busy || state.connecting;
   $('update-mode').hidden = deviceMode !== 'update';
@@ -972,7 +983,7 @@ function render() {
   $('clock').hidden = !clock || deviceMode === 'bridge';
   if ($('clock').hidden) state.clockNote = null;
   $('sync-time').disabled = state.busy || state.connecting || !!state.syncing;
-  $('clock-note').textContent = state.clockNote ?? CLOCK_NOTE;
+  $('clock-note').textContent = state.clockNote ?? clockNote();
   $('mode-restart').disabled = state.busy || state.connecting;
   $('firmware').hidden = deviceMode === 'bridge' || !!state.stranded;
   const about = info && state.profile ? state.profile.meta.describe(info) : null;
@@ -1218,6 +1229,10 @@ function init() {
   for (const to of ['normal', 'bridge']) $(`mode-${to}`).onclick = () => { if (deviceModeOf(state.info) !== to) switchDeviceMode(to); };
   $('mode-restart').onclick = () => switchDeviceMode('normal');
   $('stock-switch').onclick = () => switchToStock();
+  $('stock-how').onclick = () => {
+    const more = STOCK_RETURN_MORE[stockReturnOf(state.profile, state.info)];
+    if (more) ask('Back to stock firmware', more, 'Got it', { info: true });
+  };
   $('sync-time').onclick = syncTime;
   $('reselect').onclick = reselect;
   $('flash').onclick = go;

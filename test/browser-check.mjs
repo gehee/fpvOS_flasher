@@ -415,7 +415,7 @@ async function p1OnFpvos() {
   await until("!document.querySelector('#start').hidden && /until it restarts/.test(document.querySelector('#start-note').textContent)", 5000, 'P1 bridge done');
   // back under the running AR8030's USB ids, the page connects to it again
   await until("!document.querySelector('#device').hidden && document.querySelector('#mode-bridge').getAttribute('aria-checked') === 'true'", 10000, 'P1 in bridge mode');
-  if (!await js("/until you switch it back here or it restarts/.test(document.querySelector('#device-mode-note').textContent)")) fail.push('P1 bridge note');
+  if (!await js("/until it restarts$/.test(document.querySelector('#device-mode-note').textContent)")) fail.push('P1 bridge note');
   await shot('p1-bridge');
   await js("document.querySelector('#mode-normal').click()");
   await until("document.querySelector('#ask').open", 3000, 'P1 normal confirm');
@@ -453,7 +453,7 @@ async function deviceModes() {
   await shot('device-mode-switched');
   // the unit comes back (in bridge mode) and the page connects to it again
   await until("!document.querySelector('#device').hidden && document.querySelector('#mode-bridge').getAttribute('aria-checked') === 'true'", 10000, 'bridge unit');
-  if (!await js("document.querySelector('#tools').open && document.querySelector('#firmware').hidden && /stays in bridge mode/.test(document.querySelector('#device-mode-note').textContent)")) fail.push('bridge mode card');
+  if (!await js("document.querySelector('#tools').open && document.querySelector('#firmware').hidden && /^Bridge: its radio is on USB/.test(document.querySelector('#device-mode-note').textContent)")) fail.push('bridge mode card');
   await shot('device-mode-bridge');
   await flip('normal', '');
   await until("!document.querySelector('#device').hidden && document.querySelector('#mode-normal').getAttribute('aria-checked') === 'true'", 10000, 'normal unit');
@@ -489,13 +489,13 @@ async function syncTime() {
   await js("document.querySelector('#tools').open = true");
   const before = Date.now();
   await js("document.querySelector('#sync-time').click()");
-  await until("/^Clock set to /.test(document.querySelector('#clock-note').textContent)", 8000, 'clock set');
+  await until("/^Set [0-9].* · kept by the battery clock$/.test(document.querySelector('#clock-note').textContent)", 8000, 'clock set');
   const sent = await js('({ cmds: window.__fake.clockRequests, at: window.__fake.clockSet })');
   if (String(sent.cmds) !== '200,201' || !(sent.at >= before - 1000 && sent.at <= Date.now() + 1000)) fail.push(`clock requests: ${JSON.stringify(sent)}`);
   await shot('sync-time');
   await connectedPage('?device=fpvos&noBatteryClock=1');
   await js("document.querySelector('#sync-time').click()");
-  await until("/until the unit is switched off/.test(document.querySelector('#clock-note').textContent)", 8000, 'no battery clock note');
+  await until("/until it is switched off$/.test(document.querySelector('#clock-note').textContent)", 8000, 'no battery clock note');
   await connectedPage('?device=vrx');
   if (!await js("document.querySelector('#clock').hidden")) fail.push('Sync time on stock');
   await connectedPage('?airFpvos=2026.11.beta1%2Bg304b4c79');
@@ -511,16 +511,16 @@ async function stockReturn() {
   console.log('--- Back to stock: the Lite bank switch, its refusal, older fpvOS, the VRX');
   const fail = [];
   const card = () => js(`({ shown: !document.querySelector('#tools').hidden && !document.querySelector('#stock-return').hidden,
-    note: document.querySelector('#stock-return-note').textContent, button: !document.querySelector('#stock-switch').hidden,
+    note: document.querySelector('#stock-return-note').textContent, button: !document.querySelector('#stock-switch').hidden, how: !document.querySelector('#stock-how').hidden,
     modes: !document.querySelector('#device-mode').hidden })`);
   await connectedPage('?airFpvos=2026.10.beta4-113-g304b4c7');
   let c = await card();
-  if (!c.shown || c.button || !/keeps no copy/.test(c.note)) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || c.button || !/^No copy kept/.test(c.note) || !c.how) fail.push(`older fpvOS stock card: ${JSON.stringify(c)}`);
   const q = '?airFpvos=2026.11.beta1%2Bg304b4c79';
   await connectedPage(q);
   await js("document.querySelector('#tools').open = true");
   c = await card();
-  if (!c.shown || !c.button || !c.modes || !/still keeps stock on its other bank/.test(c.note)) fail.push(`Lite stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || !c.button || !c.modes || !/^Kept on the other bank/.test(c.note) || c.how) fail.push(`Lite stock card: ${JSON.stringify(c)}`);
   await shot('stock-return-lite');
   const press = async () => {
     await js("document.querySelector('#stock-switch').click()");
@@ -542,7 +542,12 @@ async function stockReturn() {
   // the standard VRX on fpvOS: no switch, how to restore
   await connectedPage('?device=fpvos');
   c = await card();
-  if (!c.shown || c.button || c.modes || !/restoration bundle/.test(c.note)) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || c.button || c.modes || !/restoration bundle/.test(c.note) || !c.how) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
+  await js("document.querySelector('#tools').open = true; document.querySelector('#stock-how').click()");
+  await until("document.querySelector('#ask').open", 3000, 'How dialog');
+  if (!await js("document.querySelector('#ask-cancel').hidden && /restoration bundle made from backups/.test(document.querySelector('#ask-text').textContent)")) fail.push('How dialog');
+  await shot('stock-return-how');
+  await js("document.querySelector('#ask-ok').click()");
   await js("document.querySelector('#tools').open = true");
   await shot('stock-return-vrx');
   // stock: nothing
