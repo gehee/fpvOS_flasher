@@ -47,17 +47,17 @@ test('an empty or unknown user-agent is unsupported and never throws', () => {
 });
 
 // The macOS/Windows hand-off: where the browser can't prepare, the page offers
-// the native recovery app instead. These pin which OSes get a download and that
-// each names the release asset the recovery-app workflow publishes.
+// the native Flasher Companion app instead. These pin which OSes get a download
+// and that each names the release asset the flasher-companion workflow publishes.
 test('recoveryAppDownload offers the native app on macOS and Windows', () => {
   const mac = recoveryAppDownload(UA.mac);
   assert.equal(mac.os, 'macOS');
-  assert.equal(mac.file, 'fpvOS-Recovery-macOS.zip');
+  assert.equal(mac.file, 'fpvOS-Flasher-Companion-macOS.zip');
   assert.match(mac.label, /Download/);
   assert.ok(mac.note);
   const win = recoveryAppDownload(UA.windows);
   assert.equal(win.os, 'Windows');
-  assert.equal(win.file, 'fpvOS-recovery-win.zip');
+  assert.equal(win.file, 'fpvOS-Flasher-Companion-win.zip');
   assert.match(win.label, /Windows/);
   assert.ok(win.note);
 });
@@ -83,7 +83,7 @@ test('macOS gets a Terminal command that fetches the app and opens it', () => {
   // bundle at the zip's top level - nothing installed, nothing else touched.
   assert.match(mac.terminal, /^D=\$\(mktemp -d\) && curl -fsSL '/);
   assert.ok(mac.terminal.includes(`'${recoveryAppUrl(mac.file)}' -o "$D/app.zip"`));
-  assert.match(mac.terminal, /&& ditto -xk "\$D\/app\.zip" "\$D" && open "\$D\/fpvOS Recovery\.app"$/);
+  assert.match(mac.terminal, /&& ditto -xk "\$D\/app\.zip" "\$D" && open "\$D\/fpvOS Flasher Companion\.app"$/);
   // No privilege or security-setting changes: the app asks for the password itself.
   assert.doesNotMatch(mac.terminal, /sudo|xattr|spctl|chmod/);
   assert.equal(recoveryAppDownload(UA.windows).terminal, undefined);
@@ -100,12 +100,12 @@ test('recoveryAppDownload is null where the browser path works or has no build',
 
 test('recoveryAppUrl builds a release asset URL from a file name: the latest, or the one this commit names', () => {
   assert.equal(
-    recoveryAppUrl('fpvOS-Recovery-macOS.zip'),
+    recoveryAppUrl('fpvOS-Flasher-Companion-macOS.zip'),
     RECOVERY_APP_RELEASE
-      ? `https://github.com/gehee/fpvOS_recovery/releases/download/${RECOVERY_APP_RELEASE}/fpvOS-Recovery-macOS.zip`
-      : 'https://github.com/gehee/fpvOS_recovery/releases/latest/download/fpvOS-Recovery-macOS.zip',
+      ? `https://github.com/gehee/fpvOS_flasher_companion/releases/download/${RECOVERY_APP_RELEASE}/fpvOS-Flasher-Companion-macOS.zip`
+      : 'https://github.com/gehee/fpvOS_flasher_companion/releases/latest/download/fpvOS-Flasher-Companion-macOS.zip',
   );
-  if (RECOVERY_APP_RELEASE) assert.match(RECOVERY_APP_RELEASE, /^recovery-app-v[\w.-]+$/);
+  if (RECOVERY_APP_RELEASE) assert.match(RECOVERY_APP_RELEASE, /^flasher-companion-v[\w.-]+$/);
   // Every offered download names a file the URL builder can resolve.
   for (const key of ['mac', 'windows']) {
     const dl = recoveryAppDownload(UA[key]);

@@ -14,6 +14,10 @@
 // every .fwu is sent as fpvos.fwu. A device with a bundle per unit (the P1
 // ground units: the parser names the unit, parsed.unit) gets one image per
 // unit, each in its own folder and listed with the unit's id and name.
+// --url BASE: the images are already published at BASE<file name> (a gist's
+// files at one revision): nothing is copied, each is listed by its URL, and
+// OUT/catalog.json is the catalog to publish beside them (the test page's
+// firmware/catalog.json points at it, {"catalog": URL}).
 import fs from 'node:fs';
 import path from 'node:path';
 import { prepareFirmware } from '../flasher.js';
@@ -37,8 +41,9 @@ const option = (name, fallback) => {
 };
 const release = option('--release');
 const out = option('--out', 'firmware');
-if (!release || !/^[\w.+-]+$/.test(release) || !args.length) {
-  console.error('usage: make-catalog.mjs --release VERSION [--out DIR] [--every-board] IMAGE...');
+const urlBase = option('--url', null);
+if (!release || !/^[\w.+-]+$/.test(release) || !args.length || (urlBase && !/^https:\/\/\S+\/$/.test(urlBase))) {
+  console.error('usage: make-catalog.mjs --release VERSION [--out DIR] [--url https://BASE/] [--every-board] IMAGE...');
   process.exit(2);
 }
 
@@ -64,9 +69,13 @@ for (const source of args) {
   }
   const name = parsed.remoteName ?? path.basename(source);
   const folder = unit ? `${release}/${parsed.profileId}/${unit.id}` : `${release}/${parsed.profileId}`;
-  const file = `${folder}/${name}`;
-  fs.mkdirSync(path.join(out, folder), { recursive: true });
-  fs.writeFileSync(path.join(out, file), bytes);
+  const file = urlBase ? `${urlBase}${encodeURIComponent(path.basename(source))}` : `${folder}/${name}`;
+  if (urlBase) {
+    fs.mkdirSync(out, { recursive: true });
+  } else {
+    fs.mkdirSync(path.join(out, folder), { recursive: true });
+    fs.writeFileSync(path.join(out, file), bytes);
+  }
   images.push({ devices, ...(unit && { unit: unit.id, unitName: unit.name }), file, name, size: bytes.length, md5: image.md5 });
   console.log(`${file}: ${devices.join(', ')}${unit ? ` (${unit.name})` : ''}, ${bytes.length} bytes, md5 ${image.md5}`);
 }

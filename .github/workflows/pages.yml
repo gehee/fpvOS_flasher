@@ -2,13 +2,14 @@ name: pages
 
 # Tests every push to main and every pull request. Publishes to GitHub Pages,
 # which serves it over https as Web Serial needs, the commit the `live` tag
-# points to at the root, the commit the `preview` tag points to at /preview/
-# and the commit the `alpha` tag points to at /alpha/ (index.html, application
+# points to at the root, the commit the `preview` tag points to at /preview/,
+# the `preview1` tag's at /preview1/ and the `alpha` tag's at /alpha/ (index.html, application
 # modules, assets and fonts; not the tests). main moves on without changing
 # any page. Every deploy rebuilds them all, so a push of one tag keeps the
 # others; deleting `preview` or `alpha` takes its page down.
 #   git tag -f live <commit> && git push -f origin live
 #   git tag -f preview <commit> && git push -f origin preview
+#   git tag -f preview1 <commit> && git push -f origin preview1
 #   git tag -f alpha <commit> && git push -f origin alpha
 #   git push origin --delete preview
 # A tag push runs this file as it is in the tagged commit: a commit without
@@ -18,12 +19,12 @@ name: pages
 # after tagging one (a `live` from before /alpha/, say), run it by hand too.
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions;
 # Settings > Environments > github-pages > Deployment branches and tags: main and
-# the tags `live`, `preview` and `alpha`.
+# the tags `live`, `preview`, `preview1` and `alpha`.
 
 on:
   push:
     branches: [main]
-    tags: [live, preview, alpha]
+    tags: [live, preview, preview1, alpha]
   pull_request:
   workflow_dispatch:
   delete:
@@ -53,7 +54,7 @@ jobs:
   build:
     # a push of `live`, `preview` or `alpha` once its tests pass, a run by hand,
     # or the deletion of `preview` or `alpha` (test skipped)
-    if: ${{ !failure() && !cancelled() && (github.ref == 'refs/tags/live' || github.ref == 'refs/tags/preview' || github.ref == 'refs/tags/alpha' || github.event_name == 'workflow_dispatch' || (github.event_name == 'delete' && github.event.ref_type == 'tag' && (github.event.ref == 'preview' || github.event.ref == 'alpha'))) }}
+    if: ${{ !failure() && !cancelled() && (github.ref == 'refs/tags/live' || github.ref == 'refs/tags/preview' || github.ref == 'refs/tags/preview1' || github.ref == 'refs/tags/alpha' || github.event_name == 'workflow_dispatch' || (github.event_name == 'delete' && github.event.ref_type == 'tag' && (github.event.ref == 'preview' || github.event.ref == 'preview1' || github.event.ref == 'alpha'))) }}
     needs: test
     runs-on: ubuntu-24.04
     permissions:
@@ -80,7 +81,7 @@ jobs:
             fi
           }
           publish refs/tags/live _site
-          for page in preview alpha; do
+          for page in preview preview1 alpha; do
             if git rev-parse -q --verify "refs/tags/$page" >/dev/null; then
               publish "refs/tags/$page" "_site/$page"
             fi
@@ -95,8 +96,11 @@ jobs:
         # /preview/ lists first the release candidate the preview commit names
         # in tools/preview-firmware.json (each file checked against its
         # sha256, every board offered), then the same releases; /alpha/ does
-        # the same from the alpha commit's tools/alpha-firmware.json. The live
-        # page reads neither.
+        # the same from the alpha commit's tools/alpha-firmware.json. A page
+        # whose commit has tools/<page>-catalog.json, {"catalog": URL}, gets that
+        # as its firmware/catalog.json and nothing else: its catalog and images
+        # live elsewhere (a gist, made with make-catalog.mjs --url), and the page
+        # and the Flasher Companion follow it there. The live page reads none of these.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -120,8 +124,15 @@ jobs:
             done
           }
           releases _site/firmware
-          for page in preview alpha; do
+          for page in preview preview1 alpha; do
             [ -d "_site/$page" ] || continue
+            if git show "refs/tags/$page:tools/$page-catalog.json" > "$RUNNER_TEMP/$page-catalog.json" 2>/dev/null; then
+              jq -e '.catalog | strings | test("^https://")' "$RUNNER_TEMP/$page-catalog.json" >/dev/null
+              mkdir -p "_site/$page/firmware"
+              jq '{catalog}' "$RUNNER_TEMP/$page-catalog.json" > "_site/$page/firmware/catalog.json"
+              cat "_site/$page/firmware/catalog.json"
+              continue
+            fi
             if git show "refs/tags/$page:tools/$page-firmware.json" > "$RUNNER_TEMP/$page.json" 2>/dev/null; then
               candidate=$(jq -r .release "$RUNNER_TEMP/$page.json")
               mkdir -p "$RUNNER_TEMP/$page-fw"

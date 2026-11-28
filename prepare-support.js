@@ -25,17 +25,18 @@ export function browserPrepareSupport(userAgent = '') {
 }
 
 // On macOS/Windows the browser can't drive the stock bootloader, but the native
-// "fpvOS Recovery" app can. Pick the download for the user's OS, or null where
-// the browser path already works (Linux/ChromeOS) or there is no build (other).
-// The apps live in their own repo, fpvOS_recovery, whose recovery-app workflow
-// publishes them as release assets; the file names below must match that
-// workflow's output. Both names are fixed, so the latest release is the
-// download, with nothing to change here per release - unless this commit names
-// a release of its own (RECOVERY_APP_RELEASE): a page that needs an app the
-// latest one is not (the preview page: the P1 ground units' recovery, in a
-// prerelease named by its commit that never becomes latest, and that hands the
-// unit back to /preview/). Back to null before this commit becomes `live`.
-export const RECOVERY_APP_RELEASE = 'recovery-app-v0.5.0-5557639';
+// "fpvOS Flasher Companion" app can: it takes a stock unit to fpvOS on its own,
+// with the firmware from this page's catalog. Pick the download for the user's
+// OS, or null where the browser path already works (Linux/ChromeOS) or there is
+// no build (other). The apps live in their own repo, fpvOS_flasher_companion,
+// whose flasher-companion workflow publishes them as release assets; the file
+// names below must match that workflow's output. Both names are fixed, so the
+// latest release is the download, with nothing to change here per release -
+// unless this commit names a release of its own (RECOVERY_APP_RELEASE): a page
+// that needs an app the latest one is not (a test page: /preview1/'s app, a
+// prerelease that never becomes latest, reads /preview1/'s catalog and hands
+// the unit back there). Back to null before this commit becomes `live`.
+export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.1-preview1';
 // Served from localhost (e.g. local testing over an SSH tunnel), take the apps
 // from ./recovery-app/ beside the page instead, so the download works without a
 // published release.
@@ -43,8 +44,8 @@ const RECOVERY_APP_BASE =
   (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname))
     ? 'recovery-app'
     : RECOVERY_APP_RELEASE
-      ? `https://github.com/gehee/fpvOS_recovery/releases/download/${RECOVERY_APP_RELEASE}`
-      : 'https://github.com/gehee/fpvOS_recovery/releases/latest/download';
+      ? `https://github.com/gehee/fpvOS_flasher_companion/releases/download/${RECOVERY_APP_RELEASE}`
+      : 'https://github.com/gehee/fpvOS_flasher_companion/releases/latest/download';
 
 export function recoveryAppUrl(file) {
   return `${RECOVERY_APP_BASE}/${file}`;
@@ -60,10 +61,10 @@ function absoluteRecoveryAppUrl(file) {
 // fresh temporary folder. Files curl downloads carry no quarantine flag, so
 // Gatekeeper never stops the (not notarized) app: no "move to Trash" dialog,
 // no trip to Privacy & Security. Nothing is installed, and no sudo: the app
-// asks for the password itself. "fpvOS Recovery.app" is the zip's top level
-// (the recovery-app workflow zips it with ditto --keepParent).
+// asks for the password itself. "fpvOS Flasher Companion.app" is the zip's top
+// level (the flasher-companion workflow zips it with ditto --keepParent).
 export function recoveryTerminalCommand(url) {
-  return `D=$(mktemp -d) && curl -fsSL '${url}' -o "$D/app.zip" && ditto -xk "$D/app.zip" "$D" && open "$D/fpvOS Recovery.app"`;
+  return `D=$(mktemp -d) && curl -fsSL '${url}' -o "$D/app.zip" && ditto -xk "$D/app.zip" "$D" && open "$D/fpvOS Flasher Companion.app"`;
 }
 
 // note: what happens when Start is pressed. firstRun: getting an app that is
@@ -73,7 +74,7 @@ export function recoveryTerminalCommand(url) {
 export function recoveryAppDownload(userAgent = '') {
   const ua = String(userAgent);
   if (/\bMac OS X\b|\bMacintosh\b/.test(ua)) {
-    const file = 'fpvOS-Recovery-macOS.zip';
+    const file = 'fpvOS-Flasher-Companion-macOS.zip';
     return {
       os: 'macOS',
       label: 'Download the app instead',
@@ -82,14 +83,14 @@ export function recoveryAppDownload(userAgent = '') {
       note: 'macOS then asks for your password once: only an administrator can take the USB device from the system.',
       firstRun: 'If you download the app instead, macOS may say the first time that it cannot verify it and offer to '
         + 'move it to the Trash. Choose Done, open System Settings › Privacy & Security, scroll down to Security, '
-        + 'click Open Anyway next to fpvOS Recovery and enter your password, then open the app again.',
+        + 'click Open Anyway next to fpvOS Flasher Companion and enter your password, then open the app again.',
     };
   }
   if (/\bWindows\b/.test(ua)) {
     return {
       os: 'Windows',
       label: 'Download for Windows',
-      file: 'fpvOS-recovery-win.zip',
+      file: 'fpvOS-Flasher-Companion-win.zip',
       note: 'The first time, Windows asks once to let it install the USB driver for the bootloader: choose Yes.',
       firstRun: 'The first time, Windows SmartScreen may say it protected your PC. Choose More info, then Run anyway.',
     };

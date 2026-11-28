@@ -39,6 +39,7 @@ const state = {
   preparing: false,
   downloading: false,
   catalog: undefined, // published releases, newest first; undefined while loading, null when none
+  catalogUrl: null,   // where that list was read from: its files are resolved against it
   pick: '',          // what the main button flashes: a release tag, 'file', 'test:<path>', or '' for nothing
   localFile: null,   // the file the user chose, kept to go back to it from a release
   tests: [],         // test builds in test-firmware/: [{ path, url }], newest folder first
@@ -324,7 +325,7 @@ function showRecoveryAppUi(choice, dl) {
   state.prepChoice = choice;
   state.p1Stage = null;
   state.recoveryApp = dl;
-  $('recovery-summary').textContent = `Prepare your ${ui.name} with the recovery app`;
+  $('recovery-summary').textContent = `Install fpvOS on your ${ui.name} with the Flasher Companion app`;
   $('recovery-os').textContent = dl.os;
   $('recovery-os-note').textContent = dl.note;
   $('recovery-first-run').textContent = dl.firstRun;
@@ -525,14 +526,27 @@ async function caddxRestore(opened) {
 
 // The images this page offers, published next to it from the fpvOS releases:
 // firmware/catalog.json = { releases: [{ release, images: [{ devices: [profile id], file, name, size, md5 }] }] },
-// newest release first; file relative to firmware/, name the one it is sent as.
-// A device with a bundle per unit has one image per unit (unit, unitName).
+// newest release first; file relative to the catalog (or a URL of its own),
+// name the one it is sent as. A device with a bundle per unit has one image
+// per unit (unit, unitName). A test page's firmware/catalog.json may instead
+// point at a catalog elsewhere, { catalog: URL } (a gist's, whose files are
+// links pinned to a revision), followed once - as the Flasher Companion app does.
 async function loadCatalog() {
   let catalog = null;
+  let url = new URL('firmware/catalog.json', location.href);
+  const read = async (u) => {
+    const r = await fetch(u, { cache: 'no-cache' });
+    return r.ok ? r.json() : null;
+  };
   try {
-    const r = await fetch('firmware/catalog.json', { cache: 'no-cache' });
-    if (r.ok) catalog = await r.json();
-  } catch { /* none */ }
+    catalog = await read(url);
+    if (typeof catalog?.catalog === 'string' && !catalog.releases) {
+      url = new URL(catalog.catalog, url);
+      log(`firmware list: ${url.href}`);
+      catalog = await read(url);
+    }
+  } catch { catalog = null; }
+  state.catalogUrl = url;
   state.catalog = Array.isArray(catalog?.releases)
     ? catalog.releases.filter((r) => r.release && Array.isArray(r.images)) : null;
   if (state.catalog) log(`firmware releases: ${state.catalog.map((r) => r.release).join(', ')}`);
@@ -678,7 +692,7 @@ async function go() {
   setProgress({ stage: 'download', frac: 0, text });
   let file;
   try {
-    file = await download(new URL(entry.file, new URL('firmware/', location.href)), entry.name, entry.size,
+    file = await download(new URL(entry.file, state.catalogUrl ?? new URL('firmware/catalog.json', location.href)), entry.name, entry.size,
       (frac) => setProgress({ stage: 'download', frac, text }));
     log(`downloaded ${entry.file}: ${formatBytes(file.size)}`);
   } catch (e) {

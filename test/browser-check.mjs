@@ -80,7 +80,7 @@ async function steadyDigitalStockDetection() {
 }
 
 async function preparationBlockedOffLinux(linuxUA) {
-  console.log('--- off Linux/ChromeOS, stock preparation goes to the fpvOS Recovery app (macOS, Windows)');
+  console.log('--- off Linux/ChromeOS, stock preparation goes to the fpvOS Flasher Companion app (macOS, Windows)');
   const fail = [];
   const uas = {
     macOS: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
@@ -98,7 +98,7 @@ async function preparationBlockedOffLinux(linuxUA) {
         // the Terminal command fetches the app (no quarantine): the latest release's zip,
         // or ./recovery-app/'s when the page is served from localhost, as here
         if (await js("document.querySelector('#recovery-terminal').hidden")) fail.push('macOS: no Terminal command');
-        if (!await js("/(releases\\/latest\\/download|recovery-app)\\/fpvOS-Recovery-macOS\\.zip'/.test(document.querySelector('#recovery-command').textContent)")) fail.push('macOS: the command does not fetch the app zip');
+        if (!await js("/(releases\\/latest\\/download|recovery-app)\\/fpvOS-Flasher-Companion-macOS\\.zip'/.test(document.querySelector('#recovery-command').textContent)")) fail.push('macOS: the command does not fetch the app zip');
       } else if (!await js("document.querySelector('#recovery-terminal').hidden")) fail.push(`${os}: a Terminal command shown`);
       if (!await js("/Download/.test(document.querySelector('#recovery-download').textContent)")) fail.push(`${os}: no download button`);
       // the app does the bootloader step: the page must not start preparation or send a reboot

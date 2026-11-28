@@ -1,0 +1,4 @@
+{
+  "_comment": "The /preview1/ page's firmware/catalog.json (.github/workflows/pages.yml): its catalog lives in a gist, written with tools/make-catalog.mjs --url, its images in another gist at one revision. The page and the Flasher Companion follow it. A new test build is a push to that gist, no redeploy.",
+  "catalog": "https://gist.githubusercontent.com/gehee/7be8435f8c398c29f9547ca2104771b0/raw/catalog.json"
+}
