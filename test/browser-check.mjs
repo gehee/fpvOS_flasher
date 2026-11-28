@@ -279,6 +279,17 @@ async function catalogInstallStillStock() {
 // The firmware choice: published releases newest first, an older one installed
 // from the list (downloaded, checked against its MD5, one confirmation), then a
 // local file joins the list.
+async function vrxProCard() {
+  console.log('--- the VRX Pro SD card image: the catalog\'s, not the built-in one');
+  const fail = [];
+  await cdp('Page.navigate', { url: base });
+  await until("document.readyState === 'complete' && document.querySelector('a.vrxpro-card').textContent.includes('test-new')", 5000, 'card link from the catalog');
+  const hrefs = await js("[...document.querySelectorAll('a.vrxpro-card')].map(a => a.href)");
+  const want = `${base}firmware/test-new/fpvos-vrx-pro/fpvos-vrxpro-test-new.img.xz`;
+  if (hrefs.length !== 2 || hrefs.some((h) => h !== want)) fail.push(`VRX Pro card links: ${hrefs.join(', ')}`);
+  return fail;
+}
+
 async function catalogInstall() {
   console.log('--- firmware choice: an older release, then a local file');
   const fail = [];
@@ -756,7 +767,10 @@ const published = (release) => ({ release, images: [{ devices: ['ascent-air'], f
 // and one for the P1 ground units, an image per unit (never downloaded here)
 const units = { release: 'test-units', images: [['goggles', 'VR04 HD FPV Goggles'], ['goggles-pro', 'VR04 HD Pro FPV Goggles'], ['vrx', 'P1 HD VRX (Standard or Nano)']]
   .map(([unit, unitName]) => ({ devices: ['fpvos-p1-gnd'], unit, unitName, file: `test-units/fpvos-p1-gnd/${unit}/fpvos.fwu`, name: 'fpvos.fwu', size: 1, md5: '0'.repeat(32) })) };
-fs.writeFileSync(catalog, JSON.stringify({ releases: [units, published('test-new'), published('test-old')] }));
+// the newest release also lists the VRX Pro's SD card, which the page links
+// (resolved against the catalog) in place of the one index.html names
+const withCard = { ...published('test-new'), cards: [{ device: 'fpvos-vrx-pro', file: 'test-new/fpvos-vrx-pro/fpvos-vrxpro-test-new.img.xz', name: 'fpvos-vrxpro-test-new.img.xz', size: 1048576, sha256: 'a'.repeat(64) }] };
+fs.writeFileSync(catalog, JSON.stringify({ releases: [units, withCard, published('test-old')] }));
 // test builds in test-firmware/, as python3 -m http.server lists them: a build
 // folder with an air image and a note, a goggle image and an unversioned air image
 const listing = (name, links) => {
@@ -828,6 +842,7 @@ try {
     failures.push(...await caddxRestore(vrx));
   }
   failures.push(...await catalogInstall());
+  failures.push(...await vrxProCard());
   failures.push(...await unitChoice());
   failures.push(...await catalogInstallStillStock());
   failures.push(...await testBuilds());

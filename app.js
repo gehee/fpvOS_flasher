@@ -550,7 +550,24 @@ async function loadCatalog() {
   state.catalog = Array.isArray(catalog?.releases)
     ? catalog.releases.filter((r) => r.release && Array.isArray(r.images)) : null;
   if (state.catalog) log(`firmware releases: ${state.catalog.map((r) => r.release).join(', ')}`);
+  showCards(url);
   render();
+}
+
+// A unit that installs from an SD card (the VRX Pro): the page links the card
+// image of the newest release that lists one ({ cards: [{ device, file, name,
+// size, sha256 }] }, file resolved against the catalog), instead of the one
+// index.html names.
+function showCards(catalogUrl) {
+  const card = (state.catalog ?? []).flatMap((r) => (Array.isArray(r.cards) ? r.cards : [])
+    .map((c) => ({ ...c, release: r.release }))).find((c) => c.device === 'fpvos-vrx-pro' && c.file);
+  if (!card) return;
+  for (const a of document.querySelectorAll('a.vrxpro-card')) {
+    a.href = new URL(card.file, catalogUrl).href;
+    a.textContent = `its microSD image, fpvOS ${card.release} ↗`;
+    a.title = `${card.name}, ${formatBytes(card.size)}, sha256 ${card.sha256}`;
+  }
+  log(`VRX Pro card: fpvOS ${card.release}, ${card.name}`);
 }
 
 // The published images for a device, newest first: [{ release, key, ...image }],

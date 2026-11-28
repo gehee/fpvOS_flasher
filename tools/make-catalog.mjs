@@ -18,8 +18,13 @@
 // files at one revision): nothing is copied, each is listed by its URL, and
 // OUT/catalog.json is the catalog to publish beside them (the test page's
 // firmware/catalog.json points at it, {"catalog": URL}).
+// --card DEVICE=IMAGE: an SD card image for a unit that installs from a card
+// (fpvos-vrx-pro), listed with the release as { device, file, name, size,
+// sha256 } and linked by the page; not opened (it is a whole card), only
+// hashed. Repeatable.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { prepareFirmware } from '../flasher.js';
 
 // The Lite's: the fpvOS beta3 air image and stock upgrades flashed on real
@@ -42,8 +47,10 @@ const option = (name, fallback) => {
 const release = option('--release');
 const out = option('--out', 'firmware');
 const urlBase = option('--url', null);
-if (!release || !/^[\w.+-]+$/.test(release) || !args.length || (urlBase && !/^https:\/\/\S+\/$/.test(urlBase))) {
-  console.error('usage: make-catalog.mjs --release VERSION [--out DIR] [--url https://BASE/] [--every-board] IMAGE...');
+const cardArgs = [];
+for (let i; (i = args.indexOf('--card')) >= 0;) cardArgs.push(args.splice(i, 2)[1]);
+if (!release || !/^[\w.+-]+$/.test(release) || (!args.length && !cardArgs.length) || (urlBase && !/^https:\/\/\S+\/$/.test(urlBase))) {
+  console.error('usage: make-catalog.mjs --release VERSION [--out DIR] [--url https://BASE/] [--every-board] [--card DEVICE=IMAGE]... IMAGE...');
   process.exit(2);
 }
 
@@ -79,12 +86,27 @@ for (const source of args) {
   images.push({ devices, ...(unit && { unit: unit.id, unitName: unit.name }), file, name, size: bytes.length, md5: image.md5 });
   console.log(`${file}: ${devices.join(', ')}${unit ? ` (${unit.name})` : ''}, ${bytes.length} bytes, md5 ${image.md5}`);
 }
-if (!images.length) {
+const cards = [];
+for (const arg of cardArgs) {
+  const m = /^([\w-]+)=(.+)$/.exec(arg ?? '');
+  if (!m) throw new Error(`--card ${arg}: give DEVICE=IMAGE`);
+  const [, device, source] = m;
+  const bytes = fs.readFileSync(source);
+  const name = path.basename(source);
+  const file = urlBase ? `${urlBase}${encodeURIComponent(name)}` : `${release}/${device}/${name}`;
+  if (!urlBase) {
+    fs.mkdirSync(path.join(out, release, device), { recursive: true });
+    fs.writeFileSync(path.join(out, file), bytes);
+  }
+  cards.push({ device, file, name, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+  console.log(`${file}: SD card for ${device}, ${bytes.length} bytes`);
+}
+if (!images.length && !cards.length) {
   console.log(`${release}: no image this page can flash, not listed`);
   process.exit(0);
 }
 const list = path.join(out, 'catalog.json');
 const catalog = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : { releases: [] };
-catalog.releases = [...catalog.releases.filter((r) => r.release !== release), { release, images }];
+catalog.releases = [...catalog.releases.filter((r) => r.release !== release), { release, images, ...(cards.length && { cards }) }];
 fs.writeFileSync(list, `${JSON.stringify(catalog, null, 2)}\n`);
 console.log(`${list}: ${catalog.releases.map((r) => r.release).join(', ')}`);
