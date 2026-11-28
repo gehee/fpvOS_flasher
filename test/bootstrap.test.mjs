@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BOOTSTRAP_BASE, loadAr9311Bootstrap, supportsAr9311Bootstrap } from '../stages/ar9311-bootstrap.js';
+import { BOOTSTRAP_BASE, BOOTSTRAP_USB, loadAr9311Bootstrap, supportsAr9311Bootstrap } from '../stages/ar9311-bootstrap.js';
 import { prepareFirmware, evaluateSelection, flashFirmware } from '../flasher.js';
 import { getProfile } from '../devices/index.js';
 import { CMD, crc32, ASCENT_TRANSPORT, LinkLostError, uploadUnfinalized } from '../transports/ascent.js';
@@ -105,7 +105,7 @@ test('stock bootstrap stages exact assets without FileEnd and explicitly selects
     assert.equal(td.decode(Buffer.concat(session.files.get('/factory/sirius-clean-system-flag').chunks)),'web:/usrdata/fpvos-bootstrap.sh\n');
     assert.equal(session.calls.filter((c) => c.cmd === CMD.FILE_END).length,1);
     assert.equal(session.reopens[0].requireSelection,true);
-    assert.deepEqual(session.reopens[0].filters,fpvos.meta.usb);
+    assert.deepEqual(session.reopens[0].filters,BOOTSTRAP_USB);   // the RAM updater's serial port only, not bridge mode's ids
     assert.equal(session.settings.strictReplies,true);
   }
 });

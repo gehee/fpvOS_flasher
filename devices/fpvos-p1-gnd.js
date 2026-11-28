@@ -86,6 +86,8 @@ export const FPVOS_P1_GND = defineDevice({
     // one identity for both units: the updater does not say which it runs on
     describe: (info) => ({ model: 'BETAFPV P1 ground unit', fpvos: true, firmware: fpvosVersion(info) }),
     deviceModes: (info) => deviceModeOf(info) !== null,
+    // the unit runs from RAM: bridge lasts until it restarts
+    bridgeKept: false,
     // stock stays on the other bank: the updater's "stock" request selects it
     // and restarts (fpvos-update nand stock)
     stockReturn: 'bank',

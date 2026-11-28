@@ -561,7 +561,7 @@ async function stockReturn() {
   // the standard VRX on fpvOS: no switch, how to restore
   await connectedPage('?device=fpvos');
   c = await card();
-  if (!c.shown || c.button || c.modes || !/^Not available: flash a stock image instead$/.test(c.note)) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
+  if (!c.shown || c.button || !c.modes || !/^Not available: flash a stock image instead$/.test(c.note)) fail.push(`VRX stock card: ${JSON.stringify(c)}`);
   await js("document.querySelector('#tools').open = true");
   await shot('stock-return-vrx');
   // stock: nothing

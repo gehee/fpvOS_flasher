@@ -251,9 +251,9 @@ test('the SteadyDigital test page still imports only things the transport export
   for (const name of imports[1].split(',').map((s) => s.trim())) assert.ok(name in mod, `${name} exported`);
 });
 
-test('device modes: the fpvOS boards that keep a bridge offer the switch; the Ascent VRX does not', async () => {
+test('device modes: every fpvOS receiver offers the bridge switch, kept across restarts on the SteadyDigital only', async () => {
   const { deviceModeRequest } = await import('../transports/ascent.js');
-  for (const id of ['fpvos-p1-air', 'fpvos-steadydigital']) {
+  for (const id of ['fpvos-p1-air', 'fpvos-steadydigital', 'fpvos-ar9311', 'fpvos-p1-gnd', 'fpvos-vrx-pro']) {
     const p = getProfile(id);
     assert.equal(typeof p.transport.protocol.deviceMode, 'function', `${id} can request a mode`);
     for (const [detail, shown] of [['normal mode', true], ['bridge mode', true], ['clean RAM mode', true], ['OK', false], ['', false]]) {
@@ -266,8 +266,7 @@ test('device modes: the fpvOS boards that keep a bridge offer the switch; the As
   }
   // the SteadyDigital's firmware keeps bridge across reboots: bridgeKept is not turned off
   assert.notEqual(getProfile('fpvos-steadydigital').meta.bridgeKept, false);
-  assert.equal(getProfile('fpvos-p1-air').meta.bridgeKept, false);
-  assert.equal(getProfile('fpvos-ar9311').transport.protocol.deviceMode, undefined);
+  for (const id of ['fpvos-p1-air', 'fpvos-ar9311', 'fpvos-p1-gnd', 'fpvos-vrx-pro']) assert.equal(getProfile(id).meta.bridgeKept, false, id);
   assert.equal(deviceModeRequest('normal', 'bridge'), 'bridge');
   assert.equal(deviceModeRequest('bridge', 'normal'), 'normal');
   assert.equal(deviceModeRequest('update', 'bridge'), null);
