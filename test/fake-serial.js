@@ -52,6 +52,7 @@
     }
 
     async open() {
+      fake.opens = (fake.opens ?? 0) + 1;
       if (!this.dev.present || this.dev.port !== this) throw new DOMException('Failed to open serial port.', 'NetworkError');
       if (fake.requested && fake.openFailsLeft > 0) { fake.openFailsLeft--; throw new DOMException('Failed to open serial port.', 'NetworkError'); }
       if (this.readable) throw new DOMException('The port is already open.', 'InvalidStateError');
@@ -276,6 +277,23 @@
       }, fake.bootMs);
     }, 20);
   }
+
+  // The Flasher Companion app's hand-off: the unit leaves its stock port and
+  // its fpvOS installer comes up on fpvOS's USB id, a port this page was
+  // allowed before (the app holds it; the page must leave it alone).
+  fake.installerUp = () => {
+    const old = device;
+    old.present = false;
+    granted = granted.filter((p) => p !== old.port);
+    fire('disconnect', old.port);
+    const unit = new FakeUnit('normal');
+    unit.custom = true;
+    unit.stockP1 = false;
+    device = unit;
+    granted.push(unit.port);
+    fake.opens = 0;
+    fire('connect', unit.port);
+  };
 
   // ?airMode=bridge|clean: an fpvOS air unit found in that device mode
   device = new FakeUnit(params.get('airMode') ?? 'normal');

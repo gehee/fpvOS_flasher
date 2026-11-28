@@ -105,6 +105,12 @@ async function preparationBlockedOffLinux(linuxUA) {
       if (!await js("document.querySelector('#p1-preparation').hidden")) fail.push(`${os}: the browser preparation panel opened`);
       if (await js("Array.isArray(window.__fake.p1RebootRaw)")) fail.push(`${os}: a reboot was sent`);
       await shot(`recovery-app-${os}`);
+      // the app starts the unit's installer, on fpvOS's USB id: the page must
+      // not open it (the app could not reach the unit)
+      if (!await js("document.body.textContent.includes('this page holds no port of the unit')")) fail.push(`${os}: no word that the page let go of the unit`);
+      await js('window.__fake.installerUp()');
+      await new Promise((r) => setTimeout(r, 1500));
+      if (await js('window.__fake.opens')) fail.push(`${os}: the page opened the Companion's installer port`);
     }
   } finally {
     await cdp('Emulation.setUserAgentOverride', { userAgent: linuxUA });

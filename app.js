@@ -137,9 +137,13 @@ tabs?.addEventListener('message', async (e) => {
 });
 
 // Plugged in, or this tab shown again: open a unit this page was allowed
-// before, unless this tab is in the background or another one is at work.
+// before, unless this tab is in the background or another one is at work -
+// or the Flasher Companion app has the unit: its installer comes up on
+// fpvOS's USB id, and a port this page held would shut the app out of it.
+// Connect, pressed by hand, still opens it.
 async function autoConnect(port) {
   if (state.busy || state.link || state.connecting || document.visibilityState !== 'visible') return;
+  if (state.recoveryApp) return;
   if (await anotherTabAtWork()) return;
   const ports = port ? [port] : await navigator.serial.getPorts().catch(() => []);
   const p = ports.find(isOurs);
@@ -317,11 +321,20 @@ function showPreparationUi(choice) {
   $('p1-load-recovery').textContent = ui.load;
 }
 
-// macOS/Windows hand-off: show the recovery-app panel with the OS-specific
-// download and the steps to run it, then come back and Connect to the recovery
-// serial. The native app does the bootloader work the browser can't.
-function showRecoveryAppUi(choice, dl) {
+// macOS/Windows hand-off: show the Flasher Companion panel with the
+// OS-specific download and the steps to run it. The native app does the
+// bootloader work the browser can't, and the install; Connect afterwards for
+// updates and Tools.
+async function showRecoveryAppUi(choice, dl, port) {
   const { ui } = choice;
+  // The app takes the unit from here: let go of every port this page holds -
+  // a unit it was connected to, and the stock port just picked - so the app
+  // can open them, and autoConnect leaves fpvOS's installer to the app
+  // (marked first, so nothing opens them again in between).
+  state.recoveryApp = dl;
+  if (state.link) await disconnect();
+  if (port?.readable || port?.writable) await port.close().catch(() => {});
+  log(`the Flasher Companion app takes it from here (${dl.os}): this page holds no port of the unit`);
   state.prepChoice = choice;
   state.p1Stage = null;
   state.recoveryApp = dl;
@@ -364,7 +377,7 @@ async function beginPreparation(port, choice) {
     // recovery app, which boots the unit into fpvOS recovery mode; the user
     // then returns here and Connects to the recovery serial to install.
     const dl = recoveryAppDownload(navigator.userAgent);
-    if (dl) { showRecoveryAppUi(choice, dl); return; }
+    if (dl) { await showRecoveryAppUi(choice, dl, port); return; }
     // No build for this OS (e.g. Android): explain the Linux/ChromeOS path.
     await ask('Use Linux or ChromeOS for this step', osSupport.message);
     return;
