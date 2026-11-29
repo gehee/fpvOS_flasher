@@ -63,9 +63,10 @@ test('the catalog lists one image per unit, each in its own folder; never two fo
   }
   // the same unit twice is a mistake, as two images for one device always were
   assert.throws(() => run('--every-board', files[0], files[0]), /a second image for fpvos-p1-gnd \(VR04 HD FPV Goggles\)/);
-  // not proven on hardware: listed only where every board is (the preview and alpha pages)
+  // proven on hardware: listed on the live page too, without --every-board
   const proven = path.join(dir, 'proven');
   execFileSync(process.execPath, [tool, '--release', '2026.11.alpha1', '--out', proven, ...files], { stdio: 'pipe' });
-  assert.ok(!fs.existsSync(path.join(proven, 'catalog.json')));
+  const live = JSON.parse(fs.readFileSync(path.join(proven, 'catalog.json'), 'utf8')).releases;
+  assert.deepEqual(live[0].images.map((i) => i.unit), P1_GND_UNITS.map((u) => u.id));
   fs.rmSync(dir, { recursive: true });
 });

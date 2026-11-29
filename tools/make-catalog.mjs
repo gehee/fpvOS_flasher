@@ -7,10 +7,10 @@
 // The Pages deploy runs it on every fpvOS release's files: a browser cannot
 // download them from the release page itself (no CORS on GitHub's asset host).
 // The newest release is the page's one-click Install, so only the devices
-// whose install is proven on hardware are listed (PROVEN); the rest stay a
-// chosen file or a test build. A stock-to-fpvOS VRX bundle would be offered to
+// whose install is proven on hardware are listed (PROVEN); any other stays a
+// chosen file or a test build. A stock-to-fpvOS VRX bundle is offered to
 // stock VRXs too (the page uploads the RAM updater first, as for a chosen
-// file) once both are listed. Each device's image goes in a folder of its own:
+// file), both being listed. Each device's image goes in a folder of its own:
 // every .fwu is sent as fpvos.fwu. A device with a bundle per unit (the P1
 // ground units: the parser names the unit, parsed.unit) gets one image per
 // unit, each in its own folder and listed with the unit's id and name.
@@ -27,10 +27,11 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { prepareFirmware } from '../flasher.js';
 
-// The Lite's: the fpvOS beta3 air image and stock upgrades flashed on real
-// units (README). Not yet: the VRX's AR9311 recovery install and the
-// stock-to-fpvOS bootstrap (not power-loss atomic, no backup), the P1's.
-const PROVEN = new Set(['ascent-air']);
+// Every device this page installs, each flashed on hardware from the
+// /preview1/ page (2026.12.beta1-fe529882, November 2026): the Ascent Lite
+// (since beta3), the Ascent VRX on stock and on fpvOS, the BETAFPV P1 Air and
+// ground units, the Skyzone SteadyDigital. The VRX Pro installs from a card.
+const PROVEN = new Set(['ascent-air', 'ascent-vrx', 'fpvos-ar9311', 'fpvos-p1-air', 'fpvos-p1-gnd', 'fpvos-steadydigital']);
 // --every-board: every device this page has an image for, proven or not - the
 // preview page's release candidate (tools/preview-firmware.json), there to
 // be validated on hardware before it is released.
