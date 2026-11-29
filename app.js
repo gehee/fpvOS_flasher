@@ -1083,7 +1083,11 @@ function render() {
   const about = info && state.profile ? state.profile.meta.describe(info) : null;
   $('device-name').textContent = about?.model ?? (state.stranded ? `${state.stranded.meta.updateModeModel}, in update mode`
     : info ? 'Unsupported device' : 'Connecting…');
-  $('device-firmware').textContent = about ? `Runs ${about.firmware}` : '';
+  // fpvOS's updater in RAM (a stock unit's recovery, or the updater an install
+  // restarts into) reports the fpvOS version it was built from: it is not the
+  // unit's firmware, and stays only until the next restart
+  const updaterOnly = info?.detail === 'clean RAM mode';
+  $('device-firmware').textContent = !about ? '' : updaterOnly ? 'Running the fpvOS updater temporarily' : `Runs ${about.firmware}`;
 
   // what to flash: the newest release for this unit unless something else was chosen
   const releases = releasesFor(state.profile);
@@ -1227,6 +1231,7 @@ function render() {
     : pickedIsFile() ? (!current ? 'Choose a firmware image.' : img.loading ? 'Unpacking the firmware.'
       : errors ? 'Fix the problems above first.' : '')
     : errors ? 'This release cannot be installed on this device.'
+    : info?.detail === 'clean RAM mode' ? 'It is running the fpvOS updater temporarily: this installs the chosen release.'
     : about?.fpvos ? 'It already runs fpvOS: this installs the chosen release over it.' : '';
 }
 

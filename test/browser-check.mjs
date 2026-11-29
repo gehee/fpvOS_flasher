@@ -343,6 +343,10 @@ async function catalogInstall() {
   if (!await js("document.querySelector('#device-firmware').textContent === 'Runs fpvOS 2026.10.beta4-42-g3a8bff1'")) fail.push(`fpvOS version: ${await js("document.querySelector('#device-firmware').textContent")}`);
   if (!await js("/Reported as/.test(document.querySelector('#unit-info').textContent) && /already runs fpvOS/.test(document.querySelector('#hint').textContent)")) fail.push('fpvOS unit details or hint');
   await shot('fpvos-unit');
+  // fpvOS's updater in RAM reports the fpvOS it was built from: not the unit's firmware
+  await connectedPage('?airFpvos=2026.11.beta1&airMode=clean');
+  if (!await js("document.querySelector('#device-firmware').textContent === 'Running the fpvOS updater temporarily'")) fail.push(`updater line: ${await js("document.querySelector('#device-firmware').textContent")}`);
+  if (!await js("/running the fpvOS updater temporarily/.test(document.querySelector('#hint').textContent)")) fail.push(`updater hint: ${await js("document.querySelector('#hint').textContent")}`);
   // ?dev shows the developer section
   await connectedPage('?dev');
   if (await js("document.querySelector('#developer').hidden")) fail.push('developer section hidden with ?dev');
