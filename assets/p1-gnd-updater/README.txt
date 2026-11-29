@@ -8,17 +8,17 @@ One recovery for both units, and one fpvOS image in two bundles. The units
 differ in their screen (the goggles' panel, the VRX's HDMI output), which
 is the device tree, so each bundle carries one unit's tree:
 
-  fpvos-p1-gnd-goggles-<version>.fwu    BETAFPV VR04 HD FPV Goggles
-  fpvos-p1-gnd-vrx-<version>.fwu        BETAFPV P1 HD VRX, Standard and Nano:
-                                        stock has one firmware (P1_GND_VRX)
-                                        and one board for both
+  fpvos-vr04-hd-<version>.fwu        BETAFPV VR04 HD FPV Goggles
+  fpvos-p1-hd-vrx-<version>.fwu      BETAFPV P1 HD VRX, Standard and Nano:
+                                     stock has one firmware (P1_GND_VRX)
+                                     and one board for both
 
-  fpvos-p1-gnd-goggles-pro-<version>.fwu   BETAFPV VR04 HD Pro FPV Goggles:
-                                        another display (a panel behind a
-                                        GM8773C bridge); the goggles bundle
-                                        is expected to show no picture on
-                                        them. No brightness control, and the
-                                        USB-C DisplayPort output is not driven
+  fpvos-vr04-hd-pro-<version>.fwu    BETAFPV VR04 HD Pro FPV Goggles:
+                                     another display (a panel behind a
+                                     GM8773C bridge); the goggles bundle
+                                     is expected to show no picture on
+                                     them. No brightness control, and the
+                                     USB-C DisplayPort output is not driven
 
 The recovery here starts with a tree for any ground unit (betafpv,p1-gnd:
 console, USB, the flash, and no screen) and does not work out which unit it

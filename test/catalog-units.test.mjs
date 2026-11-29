@@ -47,7 +47,7 @@ test('the catalog lists one image per unit, each in its own folder; never two fo
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-units-'));
   const tool = fileURLToPath(new URL('../tools/make-catalog.mjs', import.meta.url));
   const files = P1_GND_UNITS.map((u) => {
-    const f = path.join(dir, `fpvos-p1-gnd-${u.id}-2026.11.alpha1.fwu`);
+    const f = path.join(dir, `fpvos-${u.id}-2026.11.alpha1.fwu`); // the file name does not matter: the tree names the unit
     fs.writeFileSync(f, bundle(u.compatible));
     return f;
   });

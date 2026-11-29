@@ -6,9 +6,9 @@
 //
 // The units differ in their device tree alone (the goggles' panel, the
 // VRX's HDMI output), so there is a bundle per unit, each with that
-// unit's tree: fpvos-p1-gnd-goggles-<version>.fwu,
-// fpvos-p1-gnd-vrx-<version>.fwu (the P1 HD VRX, Standard and Nano: one
-// board to stock's firmware) and fpvos-p1-gnd-goggles-pro-<version>.fwu (the
+// unit's tree: fpvos-vr04-hd-<version>.fwu,
+// fpvos-p1-hd-vrx-<version>.fwu (the P1 HD VRX, Standard and Nano: one
+// board to stock's firmware) and fpvos-vr04-hd-pro-<version>.fwu (the
 // VR04 HD Pro FPV Goggles: a panel behind a GM8773C bridge, the goggles
 // bundle is expected to show no picture on them). An installed unit knows
 // which it is from its tree and takes only its own. A stock unit's recovery
@@ -104,7 +104,7 @@ export const FPVOS_P1_GND = defineDevice({
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, BOARD), parse: parseP1GndBundle,
       columns: ['Component', 'Size', 'Offset', 'Update flag'],
       checks: (p) => [['Bundle SHA-256', p.sha256 ?? ''], ['Operation', 'Install fpvOS (on the bank not holding stock; stock kept)']] },
-    notices: { flash: 'Install the bundle for this unit: fpvos-p1-gnd-goggles for the VR04 HD FPV Goggles, fpvos-p1-gnd-vrx for the P1 HD VRX (Standard or Nano), fpvos-p1-gnd-goggles-pro for the VR04 HD Pro FPV Goggles. A unit already on fpvOS refuses the bundle of another; a stock unit being prepared takes any of them, and a wrong one leaves it with no picture (switch back to stock from this page). A stock unit is prepared from this page first (Connect, then the two steps in the Device panel); an fpvOS or clean-recovery unit installs directly. Keep external power connected throughout. The install writes the bank that does not hold stock and keeps the stock bank selected while writing, so a power cut still boots stock; factory calibration, the environment, U-Boot and the stock bank are never written. Unsigned development firmware, not yet run on hardware; keep a verified backup and recovery access.' },
+    notices: { flash: 'Install the bundle for this unit: fpvos-vr04-hd for the VR04 HD FPV Goggles, fpvos-p1-hd-vrx for the P1 HD VRX (Standard or Nano), fpvos-vr04-hd-pro for the VR04 HD Pro FPV Goggles. A unit already on fpvOS refuses the bundle of another; a stock unit being prepared takes any of them, and a wrong one leaves it with no picture (switch back to stock from this page). A stock unit is prepared from this page first (Connect, then the two steps in the Device panel); an fpvOS or clean-recovery unit installs directly. Keep external power connected throughout. The install writes the bank that does not hold stock and keeps the stock bank selected while writing, so a power cut still boots stock; factory calibration, the environment, U-Boot and the stock bank are never written. Unsigned development firmware, not yet run on hardware; keep a verified backup and recovery access.' },
   },
   transport: Object.freeze({ ...ASCENT_TRANSPORT, strictReplies: true,
     protocol: Object.freeze({ createSession: ASCENT_PROTOCOL.createSession, deviceMode: ASCENT_PROTOCOL.deviceMode }),

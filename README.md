@@ -37,9 +37,9 @@ image without a version check, so other Lite versions may work).
 | | 2.0.6 | ☑️ | ❌ | ❌ | bootloader checked offline only; needs the bank-selection fix |
 | | 2.1.2 | ✅ | ✅ | ✅ | Linux: flashed by mh1412 (PR #2), and again from this page 2026-11-23 (Linux Chromium), its bootloader detected with no version to pick. macOS and Windows: through the fpvOS Recovery app, 2026-11-23 (Windows again with app 0.4.1; that time the unit needed a manual restart before the flasher could connect); fpvOS went to the bank stock was not running from, stock 2.1.2 kept on the other |
 | BETAFPV VR04 HD FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested: the bootloaders are the P1 Air's two, checked offline in the vendor's packages only; the fpvOS `p1-gnd` image has not run on a unit |
-| BETAFPV VR04 HD Pro FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested; the same recovery; its own bundle, `fpvos-p1-gnd-goggles-pro`: stock programs a GM8773C bridge over I2C, which sends the panel its init, where the VR04 HD's panel takes it from the SoC. Its display driver is written from the stock firmware alone (the I2C bus and the lane clock are inferred); no brightness control, and the USB-C DisplayPort output is not driven. `fpvos-p1-gnd-goggles` is expected to show no picture on it |
-| BETAFPV P1 HD VRX (Standard) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested, and never seen on a bench; the same recovery; its bundle is `fpvos-p1-gnd-vrx`, shared with the Nano (one stock product, `P1_GND_VRX`) |
-| BETAFPV P1 HD VRX (Nano) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested, as the goggles; the same recovery; its bundle is `fpvos-p1-gnd-vrx` |
+| BETAFPV VR04 HD Pro FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested; the same recovery; its own bundle, `fpvos-vr04-hd-pro`: stock programs a GM8773C bridge over I2C, which sends the panel its init, where the VR04 HD's panel takes it from the SoC. Its display driver is written from the stock firmware alone (the I2C bus and the lane clock are inferred); no brightness control, and the USB-C DisplayPort output is not driven. `fpvos-vr04-hd` is expected to show no picture on it |
+| BETAFPV P1 HD VRX (Standard) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested, and never seen on a bench; the same recovery; its bundle is `fpvos-p1-hd-vrx`, shared with the Nano (one stock product, `P1_GND_VRX`) |
+| BETAFPV P1 HD VRX (Nano) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested, as the goggles; the same recovery; its bundle is `fpvos-p1-hd-vrx` |
 | Skyzone SteadyDigital | SD10P_V2.0.0B03 | ✅ | ✅ | ✅ | macOS (2026-11-22) and Windows (2026-11-23) through the fpvOS Recovery app: stock → recovery → install, display and video working; fpvOS goes to the bank stock is not running from, stock kept on the other |
 
 A Lite was flashed to fpvOS beta3 on hardware (2026-10-08), but its stock
@@ -98,9 +98,9 @@ has the P1 Air's Sirius port and the same USB download gadget, and the two
 kinds have different recoveries, so Connect asks one thing: P1 Air, or VR04
 goggles or P1 HD VRX. Which ground unit it is is not asked: they share one
 recovery. They share one fpvOS image too, in a bundle per unit for its device
-tree (a panel, an HDMI output, or a panel behind a bridge): `fpvos-p1-gnd-goggles-<version>.fwu`,
-`fpvos-p1-gnd-vrx-<version>.fwu` (the P1 HD VRX, Standard and Nano) or
-`fpvos-p1-gnd-goggles-pro-<version>.fwu` (the VR04 HD Pro FPV Goggles). Pick the one for the unit; the recovery
+tree (a panel, an HDMI output, or a panel behind a bridge): `fpvos-vr04-hd-<version>.fwu`,
+`fpvos-p1-hd-vrx-<version>.fwu` (the P1 HD VRX, Standard and Nano) or
+`fpvos-vr04-hd-pro-<version>.fwu` (the VR04 HD Pro FPV Goggles). Pick the one for the unit; the recovery
 takes any of them, and a wrong one leaves the unit with no picture.
 See the [P1 ground recovery guide](assets/p1-gnd-updater/README.txt).
 
