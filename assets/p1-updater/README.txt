@@ -55,7 +55,7 @@ repeatedly flash unverified images. This does not recover damaged SPL/U-Boot.
 Source and assets
 -----------------
 Kernel and DTB: https://github.com/gehee/fpvOS
-Commit: 55e29a35a255080d2418118bf998d6ef6cca86cf (manifest.json source_commit), unmodified.
+Commit: 0bda24ea0feab69147f625f57c7674aecd98182b (manifest.json source_commit), unmodified.
 Build: ./build.sh p1-air-source && ./build.sh p1-air-source recovery
 Files: output/p1-air-source/images/kernel-recovery.img (shipped here as
 kernel.img) and betafpv-p1-air.dtb
