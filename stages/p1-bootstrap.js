@@ -6,7 +6,7 @@ export const P1_RECOVERY_MANIFEST_SHA256 = 'd372f47917c5c2f354151347519e71b5d519
 export const P1_GND_RECOVERY_BASE = new URL('../assets/p1-gnd-updater/browser-v1/', import.meta.url);
 export const P1_GND_RECOVERY_MANIFEST_SHA256 = '9f72386649639e30f04d3f852ca6927ba699151a80ce163d1e26ef83ddfef5d5';
 export const STEADYDIGITAL_RECOVERY_BASE = new URL('../assets/steadydigital-updater/browser-v1/', import.meta.url);
-export const STEADYDIGITAL_RECOVERY_MANIFEST_SHA256 = '6b8f2b1e2ef8bf5603db10e0767177ce2c9daf93a45215ad8829bc04804f46f3';
+export const STEADYDIGITAL_RECOVERY_MANIFEST_SHA256 = 'f5861b397fad63d70493bc1da4963a28759fe882b53c71cd01e6d7813ec1fcb3';
 async function fetchBytes(name, limit, fetcher, signal, base = P1_RECOVERY_BASE) {
   const response = await fetcher(new URL(name, base), { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(`Cannot load P1 recovery ${name}: HTTP ${response.status}.`);
