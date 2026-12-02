@@ -40,8 +40,8 @@ export const FPVOS_P1_AIR = defineDevice({
       // found by probing (1.0.44 has the v1 bootloader, 2.x the v2 one), v1 first
       stockVersion: P1_AUTO,
       ui: Object.freeze({ name: 'BETAFPV P1 Air', title: 'Stock BETAFPV P1 Air',
-        confirm: 'This is a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2 (the page detects which). P1 AIO models are not supported.',
-        ask: 'Prepare this unit in the browser and install fpvOS? Supported: a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2, kept on external power throughout; the page detects which from its bootloader. P1 AIO models are not supported. Nothing is written to flash yet; the bootloader is checked first.',
+        confirm: 'This is a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2 (the page detects which). A P1 AIO is its own choice.',
+        ask: 'Prepare this unit in the browser and install fpvOS? Supported: a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2, kept on external power throughout; the page detects which from its bootloader. Not for a P1 AIO, which is its own choice. Nothing is written to flash yet; the bootloader is checked first.',
         restart: '1. Restart stock P1', load: '2. Load P1 recovery', serialName: 'P1 Air' }) }),
     identity: { matches: matchesFpvosP1Air, normalMatches: (a, b) => matchesFpvosP1Air(a) && matchesFpvosP1Air(b) },
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, 1345409867), parse: parseP1Bundle,

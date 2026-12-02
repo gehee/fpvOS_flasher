@@ -312,6 +312,15 @@
   .unit-choice-options { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
   .unit-choice-options button { text-align: left; }
 
+  /* /preview1/ only: a test page for builds nobody has run yet. */
+  .untested {
+    margin: 0 0 16px; padding: 18px 18px; border-radius: 10px; text-align: center;
+    border: 2px solid var(--error); background: color-mix(in srgb, var(--error) 18%, var(--ground));
+    color: var(--text);
+  }
+  .untested strong { display: block; color: var(--error); font-size: 30px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.2; }
+  .untested span { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; }
+
   [hidden] { display: none !important; }
 
   @media (max-width: 520px) {
@@ -331,6 +340,14 @@
 </div></header>
 
 <main>
+  <div id="untested" class="untested" role="alert" hidden>
+    <strong>UNTESTED</strong>
+    <span>Do not use. This page is for testing builds that have not been tried on hardware.</span>
+  </div>
+  <script>
+    // Only the /preview1/ page (pages.yml) shows it, so this commit can go live unchanged.
+    if (/\/preview1\//.test(location.pathname)) document.getElementById('untested').hidden = false;
+  </script>
   <div class="experimental" role="note">
     <strong>Experimental</strong>
     Use at your own risk.
@@ -356,7 +373,8 @@
         <tr><td>Ascent VRX</td><td class="kind">receiver</td><td><span class="status ok">verified</span></td><td class="spec">HDMI, up to 1080p60 or 720p120</td></tr>
       </tbody>
       <tbody>
-        <tr><th scope="rowgroup" rowspan="3">BETAFPV</th><td>P1 Air</td><td class="kind">air unit</td><td><span class="status ok">verified</span></td><td class="spec">720p90 1080p60</td></tr>
+        <tr><th scope="rowgroup" rowspan="4">BETAFPV</th><td>P1 Air</td><td class="kind">air unit</td><td><span class="status ok">verified</span></td><td class="spec">720p90 1080p60</td></tr>
+        <tr><td>P1 AIO</td><td class="kind">air unit</td><td><span class="status exp">experimental</span></td><td class="spec">720p90 1080p60</td></tr>
         <tr><td>P1 HD VRX / Nano</td><td class="kind">receiver</td><td><span class="status ok">verified</span></td><td class="spec">HDMI, up to 1080p60</td></tr>
         <tr><td>VR04 HD / HD Pro</td><td class="kind">goggles</td><td><span class="status ok">verified</span></td><td class="spec">screen, up to 1080p60 or 720p60</td></tr>
       </tbody>
@@ -398,7 +416,7 @@
     <!-- macOS/Windows: the browser can't drive the stock bootloader, so hand off to the native Flasher Companion app. -->
     <details id="recovery-app" hidden>
       <summary id="recovery-summary">Install with the Flasher Companion app</summary>
-      <p>Your browser can't drive the stock bootloader on <span id="recovery-os">this computer</span>, so the small
+      <p><span id="recovery-why">Your browser can't drive the stock bootloader on <span id="recovery-os">this computer</span></span>, so the small
         <strong>fpvOS Flasher Companion</strong> app does this one-time step: it installs the fpvOS this page offers on the unit itself.</p>
       <div id="recovery-terminal" hidden>
         <p>Open <b>Terminal</b> (Applications › Utilities), paste this command and press <b>Return</b>. It downloads

@@ -118,6 +118,44 @@ async function preparationBlockedOffLinux(linuxUA) {
   return fail;
 }
 
+// A stock P1 AIO: Connect offers it with the other stock P1s; the Flasher
+// Companion installs it, on every system (no browser path), and where there is
+// no app (Linux) the page says so and does nothing to the unit.
+async function p1AioStock(linuxUA) {
+  console.log('--- stock P1 AIO: the Flasher Companion, never the browser preparation');
+  const fail = [];
+  const pick = async (os) => {
+    await cdp('Page.navigate', { url: `${base}?device=p1stock` });
+    await until("document.readyState === 'complete' && !document.querySelector('#connect').hidden", 10000, `stock P1 page (${os})`);
+    await js("document.querySelector('#connect').click()");
+    await until("document.querySelector('#unit-choice').open", 3000, `which stock P1 (${os})`);
+    await js("[...document.querySelectorAll('#unit-choice-options button')].find((b) => b.textContent === 'BETAFPV P1 AIO').click()");
+  };
+  try {
+    await cdp('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36' });
+    await pick('macOS');
+    await until("!document.querySelector('#recovery-app').hidden && document.querySelector('#recovery-app').open", 3000, 'Companion panel for the AIO');
+    if (!await js("/P1 AIO/.test(document.querySelector('#recovery-summary').textContent)")) fail.push('AIO: the panel does not name the P1 AIO');
+    if (!await js("/choose BETAFPV P1 AIO/.test(document.querySelector('#recovery-os-note').textContent)")) fail.push('AIO: the panel does not say what to choose in the app');
+    if (!await js("/own USB network/.test(document.querySelector('#recovery-why').textContent) && !/bootloader/.test(document.querySelector('#recovery-why').textContent)")) fail.push('AIO: the panel gives the bootloader as the reason');
+    if (!await js("document.querySelector('#p1-preparation').hidden")) fail.push('AIO: the browser preparation panel opened');
+    if (await js("Array.isArray(window.__fake.p1RebootRaw)")) fail.push('AIO: a reboot was sent');
+    await shot('p1-aio-companion');
+  } finally {
+    await cdp('Emulation.setUserAgentOverride', { userAgent: linuxUA });
+  }
+  await pick('Linux');
+  await until("document.querySelector('#ask').open", 3000, 'no-app notice for the AIO (Linux)');
+  if (!await js("/Flasher Companion/.test(document.querySelector('#ask-text').textContent) && /macOS/.test(document.querySelector('#ask-text').textContent)")) fail.push('AIO on Linux: the notice does not send to the app');
+  if (!await js("document.querySelector('#ask-ok').textContent.trim() !== ''")) fail.push('AIO on Linux: the notice has a blank button');
+  await shot('p1-aio-linux');
+  await js("document.querySelector('#ask-ok')?.click()");
+  await new Promise((r) => setTimeout(r, 500));
+  if (!await js("document.querySelector('#p1-preparation').hidden && document.querySelector('#recovery-app').hidden")) fail.push('AIO on Linux: a preparation or app panel opened');
+  if (await js("Array.isArray(window.__fake.p1RebootRaw)")) fail.push('AIO on Linux: a reboot was sent');
+  return fail;
+}
+
 async function p1StockDetection() {
   console.log('--- P1 stock detection from Connect');
   await cdp('Page.navigate', { url: `${base}?device=p1stock` });
@@ -130,7 +168,7 @@ async function p1StockDetection() {
   // every stock P1 has the same port: the air unit or a ground unit, a recovery each
   await until("document.querySelector('#unit-choice').open", 3000, 'which stock P1');
   const offered = String(await js("[...document.querySelectorAll('#unit-choice-options button')].map((b) => b.textContent).join('|')"));
-  if (offered !== 'BETAFPV P1 Air|BETAFPV VR04 goggles or P1 HD VRX') fail.push(`wrong stock P1 choices: ${offered}`);
+  if (offered !== 'BETAFPV P1 Air|BETAFPV P1 AIO|BETAFPV VR04 goggles or P1 HD VRX') fail.push(`wrong stock P1 choices: ${offered}`);
   if (await js("Array.isArray(window.__fake.p1RebootRaw)")) fail.push('a reboot was sent before the unit was chosen');
   await shot('p1-stock-choice');
   await js("document.querySelector('#unit-choice-options button').click()");
@@ -820,6 +858,7 @@ try {
   failures.push(...await p1StockDetection());
   failures.push(...await steadyDigitalStockDetection());
   failures.push(...await preparationBlockedOffLinux(LINUX_UA));
+  failures.push(...await p1AioStock(LINUX_UA));
   failures.push(...await scenario('kept', '?fw=17_5_3', { reselect: false }));
   failures.push(...await scenario('zip', '', { reselect: false, file: zip }));
   failures.push(...await scenario('xz', '', { reselect: false, file: xzFile }));

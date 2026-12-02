@@ -1,0 +1,63 @@
+{
+  "_comment": [
+    "The /preview1/ page's firmware: the deploy (.github/workflows/pages.yml) downloads",
+    "each file, checks its sha256 and publishes it on the page, every board included",
+    "(make-catalog.mjs --every-board); the VRX Pro's file is its SD card. Only these:",
+    "no fpvOS releases after them (\"releases\": false). The Flasher Companion downloads",
+    "only from the flasher's own pages, so the firmware is published here, not linked.",
+    "Files: gists at fixed revisions: the 2026.12.beta1-fe529882 test build, and the",
+    "BETAFPV P1 AIO's 2026.11.beta1+g2f936c6a (fpvOS p1-aio), listed as its own release.",
+    "A new test build is a change here and a redeploy."
+  ],
+  "release": "2026.12.beta1-fe529882",
+  "releases": false,
+  "files": [
+    {
+      "name": "Ascent_H_Sky_18_21_10.img",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/Ascent_H_Sky_18_21_10.img",
+      "sha256": "308e92d9c751fff103f2a07ecc00822fb9d14e3116d7d14c8c32500b534e4f31"
+    },
+    {
+      "name": "fpvos-ascent-vrx-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-ascent-vrx-2026.12.beta1-fe529882.fwu",
+      "sha256": "f6f93b3845448b41fa9d2dea89142ef78b934cdbf8a27e4c80529ffb4ae8ae05"
+    },
+    {
+      "name": "fpvos-p1-air-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-p1-air-2026.12.beta1-fe529882.fwu",
+      "sha256": "a864732a1faa436137e36eeb44294cdac37fe06e4d8fe814d4e0a88f51783bba"
+    },
+    {
+      "name": "fpvos-p1-gnd-goggles-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-p1-gnd-goggles-2026.12.beta1-fe529882.fwu",
+      "sha256": "e8f0f58eedfbe2fb435a3e7022b3ecf9729c640a4a9f2ecb7170a7a21d6598b0"
+    },
+    {
+      "name": "fpvos-p1-gnd-goggles-pro-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-p1-gnd-goggles-pro-2026.12.beta1-fe529882.fwu",
+      "sha256": "47e56a18806c20ddf6fb0256fe0edfef130bab396724dc849d144ac2aad26f75"
+    },
+    {
+      "name": "fpvos-p1-gnd-vrx-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-p1-gnd-vrx-2026.12.beta1-fe529882.fwu",
+      "sha256": "b64a443d20fcd88d27b7f364646fee3a94abe72146ac095cd2ff79132a89d5fe"
+    },
+    {
+      "name": "fpvos-steadydigital-2026.12.beta1-fe529882.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-steadydigital-2026.12.beta1-fe529882.fwu",
+      "sha256": "a08ec936ce760a5386ed0f18dce0f49e009589f121fc380d2186ff958385facf"
+    },
+    {
+      "name": "fpvos-vrxpro-2026.12.beta1-fe529882.img.xz",
+      "url": "https://gist.githubusercontent.com/gehee/e093087959e6bc6938573d7c033b1cda/raw/1c2b7b21e6f1cba4bb7d3365900fcb0534a2f6a7/fpvos-vrxpro-2026.12.beta1-fe529882.img.xz",
+      "sha256": "a31f496741993c8dcd8396aa95c69bf2b2ad6f92288bd2f3d793a6e2c708366e",
+      "card": "fpvos-vrx-pro"
+    },
+    {
+      "name": "fpvos-p1-aio-2026.11.beta1-g2f936c6a.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/703bcc6197f23bcb89ccc1f2b77089db141960e0/fpvos-p1-aio-2026.11.beta1-g2f936c6a.fwu",
+      "sha256": "96169860cec4920f43aab911c2880ee52186070eb72867462d36118731ed4969",
+      "release": "2026.11.beta1+g2f936c6a"
+    }
+  ]
+}
