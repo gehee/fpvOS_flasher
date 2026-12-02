@@ -6,8 +6,8 @@
     "no fpvOS releases after them (\"releases\": false). The Flasher Companion downloads",
     "only from the flasher's own pages, so the firmware is published here, not linked.",
     "Files: gists at fixed revisions: the BETAFPV P1 Air's 2026.11.beta1+gca22a81f",
-    "(fpvOS next, kestrel-air 371740f) and the P1 AIO's 2026.11.beta1+g2f936c6a",
-    "(fpvOS p1-aio), each its own release, then the 2026.12.beta1-fe529882 test build.",
+    "(fpvOS next, kestrel-air 371740f) and the P1 AIO's 2026.11.beta1+gc829d807",
+    "(fpvOS p1-aio c829d80: stock 2.1.2 tuning, pairing kept), each its own release, then the 2026.12.beta1-fe529882 test build.",
     "Releases are listed in the order they first appear here, and the page and the",
     "Companion take a board's first one: a newer build goes before the older ones.",
     "A new test build is a change here and a redeploy."
@@ -22,10 +22,10 @@
       "release": "2026.11.beta1+gca22a81f"
     },
     {
-      "name": "fpvos-p1-aio-2026.11.beta1-g2f936c6a.fwu",
-      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/703bcc6197f23bcb89ccc1f2b77089db141960e0/fpvos-p1-aio-2026.11.beta1-g2f936c6a.fwu",
-      "sha256": "96169860cec4920f43aab911c2880ee52186070eb72867462d36118731ed4969",
-      "release": "2026.11.beta1+g2f936c6a"
+      "name": "fpvos-p1-aio-2026.11.beta1-gc829d807.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/4e26ab762eb3d307be24d5a46fecdb31c9df05a3/fpvos-p1-aio-2026.11.beta1-gc829d807.fwu",
+      "sha256": "c0706b1b9b4b47a66c42813c1b44f10c1cd74a077ce28a3ab3c0cd05c874e144",
+      "release": "2026.11.beta1+gc829d807"
     },
     {
       "name": "Ascent_H_Sky_18_21_10.img",
