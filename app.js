@@ -325,6 +325,7 @@ function showPreparationUi(choice) {
 // OS-specific download and the steps to run it. The native app does the
 // bootloader work the browser can't, and the install; Connect afterwards for
 // updates and Tools.
+let recoveryWhy = null;   // the panel's own reason, kept while a unit shows its own
 async function showRecoveryAppUi(choice, dl, port) {
   const { ui } = choice;
   // The app takes the unit from here: let go of every port this page holds -
@@ -339,8 +340,11 @@ async function showRecoveryAppUi(choice, dl, port) {
   state.p1Stage = null;
   state.recoveryApp = dl;
   $('recovery-summary').textContent = `Install fpvOS on your ${ui.name} with the Flasher Companion app`;
-  $('recovery-os').textContent = dl.os;
-  $('recovery-os-note').textContent = dl.note;
+  // why the app: the browser and the stock bootloader, or the unit's own reason
+  recoveryWhy ??= $('recovery-why').innerHTML;
+  if (ui.appWhy) $('recovery-why').textContent = ui.appWhy;
+  else { $('recovery-why').innerHTML = recoveryWhy; $('recovery-os').textContent = dl.os; }
+  $('recovery-os-note').textContent = [ui.appNote, dl.note].filter(Boolean).join(' ');
   $('recovery-first-run').textContent = dl.firstRun;
   $('recovery-download').textContent = dl.label;
   $('recovery-download').onclick = () => { window.location.href = recoveryAppUrl(dl.file); };
@@ -368,6 +372,14 @@ async function showRecoveryAppUi(choice, dl, port) {
 async function beginPreparation(port, choice) {
   if (state.busy || state.connecting || state.link) return;
   const { ui } = choice;
+  // A unit only the Flasher Companion installs from stock (the P1 AIO, over
+  // its own USB network): the app on every system it is built for, else why not.
+  if (choice.profile.meta.preparation.companion) {
+    const dl = recoveryAppDownload(navigator.userAgent);
+    if (dl) { await showRecoveryAppUi(choice, dl, port); return; }
+    await ask('Use the Flasher Companion app', ui.noCompanion);
+    return;
+  }
   // The stock preparation step only works on Linux/ChromeOS (see prepare-support.js).
   // On macOS/Windows, explain why rather than dropping the user into a flow that
   // cannot talk to the bootloader; keep a deliberate opt-out for edge cases.
@@ -998,7 +1010,7 @@ function ask(title, text, okLabel) {
   const d = $('ask');
   $('ask-title').textContent = title;
   $('ask-text').textContent = text;
-  $('ask-ok').textContent = okLabel;
+  $('ask-ok').textContent = okLabel ?? 'OK';
   d.returnValue = '';
   d.showModal();
   return new Promise((resolve) => {

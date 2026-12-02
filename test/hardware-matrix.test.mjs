@@ -31,6 +31,8 @@ const HARDWARE = {
     usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
   'fpvos-p1-air': { info: { ...FPVOS_INFO, hardware: 'P1_SKY', serial: 'fpvos-p1-air' },
     usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
+  'fpvos-p1-aio': { info: { ...FPVOS_INFO, hardware: 'P1_AIO', serial: 'fpvos-p1-aio' },
+    usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
   'fpvos-p1-gnd': { info: { ...FPVOS_INFO, hardware: 'P1_GND', serial: 'fpvos-p1-gnd' },
     usb: { usbVendorId: 0x1d6b, usbProductId: 0x0104 } },
   'fpvos-steadydigital': { info: { ...FPVOS_INFO, hardware: 'SteadyDigital', serial: 'fpvos-steadydigital' },
@@ -39,13 +41,14 @@ const HARDWARE = {
   'fpvos-vrx-pro': { info: { ...FPVOS_INFO, hardware: 'ASCENT_VRX_PRO', serial: 'fpvos-ascent-vrx-pro' },
     usb: { usbVendorId: 0x1d77, usbProductId: 0xa4a2 } },
 };
-const BOARD_IDS = { 'fpvos-ar9311': 485, 'fpvos-p1-air': 1345409867, 'fpvos-p1-gnd': 1345406788, 'fpvos-steadydigital': 21316 };
+const BOARD_IDS = { 'fpvos-ar9311': 485, 'fpvos-p1-air': 1345409867, 'fpvos-p1-aio': 1345405257, 'fpvos-p1-gnd': 1345406788, 'fpvos-steadydigital': 21316 };
 const FPVOS_SHARED_USB = { usbVendorId: 0x1d6b, usbProductId: 0x0104 };
 
 function bundle(board) {
   const names = { 485: ['kernel.img', 'ascent-gnd485.dtb', 'rootfs.cpio.uboot'],
     21316: ['kernel.img', 'skyzone-steadydigital.dtb', 'rootfs.squashfs'],
     1345409867: ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'],
+    1345405257: ['kernel.img', 'betafpv-p1-aio.dtb', 'rootfs.squashfs'],
     1345406788: ['kernel.img', 'p1-gnd.dtb', 'rootfs.cpio.gz'] }[board];
   const payloads = [Buffer.from('kernel'), Buffer.from('dtb'), Buffer.from('root')];
   const h = Buffer.alloc(512);
@@ -95,7 +98,7 @@ test('every board is recognised by its own FIND_DEVICE reply and by nobody else'
 });
 
 test('fpvOS replies must carry the exact hardware, serial, name and a zero status', () => {
-  for (const id of ['fpvos-ar9311', 'fpvos-p1-air', 'fpvos-p1-gnd', 'fpvos-steadydigital']) {
+  for (const id of ['fpvos-ar9311', 'fpvos-p1-aio', 'fpvos-p1-air', 'fpvos-p1-gnd', 'fpvos-steadydigital']) {
     const { info, usb } = HARDWARE[id];
     for (const change of [{ hardware: 'Other' }, { serial: 'fpvos-other' }, { name: 'Ascent_VRX' }, { status: -1 }, { hardware: '' }]) {
       assert.equal(profileForDevice({ ...info, ...change }, usb), null, `${id} ${JSON.stringify(change)}`);
@@ -109,7 +112,7 @@ test('fpvOS replies must carry the exact hardware, serial, name and a zero statu
 
 test('USB IDs choose a transport only: the shared fpvOS ID is claimed by exactly the fpvOS boards', () => {
   assert.deepEqual(profilesForUsb(FPVOS_SHARED_USB).map((p) => p.meta.id).sort(),
-    ['fpvos-ar9311', 'fpvos-p1-air', 'fpvos-p1-gnd', 'fpvos-steadydigital']);
+    ['fpvos-ar9311', 'fpvos-p1-aio', 'fpvos-p1-air', 'fpvos-p1-gnd', 'fpvos-steadydigital']);
   assert.equal(profileForUsb(HARDWARE['ascent-vrx'].usb), getProfile('ascent-vrx'));
   assert.equal(profileForUsb(HARDWARE['ascent-air'].usb), getProfile('ascent-air'));
   assert.equal(profileForUsb({ usbVendorId: 0x1d6b, usbProductId: 0x0210 }), null, 'a stock SteadyDigital is not an fpvOS device');
@@ -149,12 +152,20 @@ test('each fpvOS board accepts only its own bundle, and rejects the other boards
 
 test('stock preparation: a Sirius port names its board, or every unit it may be', () => {
   const p1 = getProfile('fpvos-p1-air'), gnd = getProfile('fpvos-p1-gnd'), sd = getProfile('fpvos-steadydigital');
-  // every stock P1 is 1d6b:0101: the air unit and the ground units, a recovery each;
-  // which ground unit is not a choice (the unit tells itself apart)
+  const aio = getProfile('fpvos-p1-aio');
+  // every stock P1 is 1d6b:0101: the air unit and the ground units, a recovery each,
+  // and the AIO, which the Flasher Companion installs; which ground unit is not a
+  // choice (the unit tells itself apart)
   const p1s = preparationsForUsb(P1_STOCK_USB);
   assert.deepEqual(p1s.map((c) => [c.profile.meta.id, c.unit, c.ui.name]), [
     ['fpvos-p1-air', null, 'BETAFPV P1 Air'],
+    ['fpvos-p1-aio', null, 'BETAFPV P1 AIO'],
     ['fpvos-p1-gnd', null, 'BETAFPV VR04 goggles or P1 HD VRX']]);
+  // the AIO: no browser path at all, only the app, said for systems without one
+  assert.equal(aio.meta.preparation.companion, true);
+  assert.deepEqual(aio.meta.preparation.serialFilter, P1_STOCK_USB);
+  for (const k of ['enterBootloader', 'loadRecovery', 'hidFilter']) assert.equal(aio.meta.preparation[k], undefined, k);
+  for (const k of ['name', 'title', 'confirm', 'noCompanion', 'appWhy', 'appNote']) assert.ok(aio.meta.preparation.ui[k], `AIO ui.${k}`);
   assert.deepEqual(preparationsForUsb(STEADYDIGITAL_STOCK_USB).map((c) => [c.profile, c.unit]), [[sd, null]]);
   assert.deepEqual(preparationsForUsb({ usbVendorId: 0x1d6b, usbProductId: 0x0104 }), [], 'an fpvOS unit is not prepared');
   for (const [p, usb] of [[p1, P1_STOCK_USB], [gnd, P1_STOCK_USB], [sd, STEADYDIGITAL_STOCK_USB]]) {
@@ -169,7 +180,7 @@ test('stock preparation: a Sirius port names its board, or every unit it may be'
   }
   // every choice Connect can offer has its own complete wording, and a name no other has
   const choices = [...p1s, ...preparationsForUsb(STEADYDIGITAL_STOCK_USB)];
-  for (const c of choices) for (const k of ['name', 'title', 'confirm', 'ask', 'restart', 'load', 'serialName']) assert.ok(c.ui[k], `${c.ui.name} ui.${k}`);
+  for (const c of choices.filter((c) => !c.profile.meta.preparation.companion)) for (const k of ['name', 'title', 'confirm', 'ask', 'restart', 'load', 'serialName']) assert.ok(c.ui[k], `${c.ui.name} ui.${k}`);
   assert.equal(new Set(choices.map((c) => c.ui.name)).size, choices.length, 'unique names');
   // one recovery for every ground unit, its device tree the one for any of them
   assert.equal(gnd.meta.preparation.units, undefined);
@@ -267,6 +278,8 @@ test('device modes: every fpvOS receiver offers the bridge switch, kept across r
   // the SteadyDigital's firmware keeps bridge across reboots: bridgeKept is not turned off
   assert.notEqual(getProfile('fpvos-steadydigital').meta.bridgeKept, false);
   for (const id of ['fpvos-p1-air', 'fpvos-ar9311', 'fpvos-p1-gnd', 'fpvos-vrx-pro']) assert.equal(getProfile(id).meta.bridgeKept, false, id);
+  // the P1 AIO's image has no USB modes: no switch offered
+  assert.equal(getProfile('fpvos-p1-aio').meta.deviceModes, undefined);
   assert.equal(deviceModeRequest('normal', 'bridge'), 'bridge');
   assert.equal(deviceModeRequest('bridge', 'normal'), 'normal');
   assert.equal(deviceModeRequest('update', 'bridge'), null);

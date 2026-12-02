@@ -7,6 +7,7 @@ import { profileForDevice, getProfile } from '../devices/index.js';
 import { CMD, crc32, Session, encodeFrame, TimeoutError } from '../transports/ascent.js';
 import { storedZip } from './fixtures.mjs';
 import { FPVOS_P1_AIR, parseP1Bundle } from '../devices/fpvos-p1-air.js';
+import { FPVOS_P1_AIO, parseP1AioBundle } from '../devices/fpvos-p1-aio.js';
 import { WebSerialLink } from '../transports/web-serial.js';
 import { FPVOS_REBOOT_VERIFY } from '../stages/fpvos.js';
 import { FPVOS_STEADYDIGITAL, parseFpvosBundle as parseSteadyDigitalBundle } from '../devices/fpvos-steadydigital.js';
@@ -23,7 +24,8 @@ function bundle(kind = 0, board = 485) {
     const o = 96 + 104 * i;
     h.write((board === 485 ? ['kernel.img', 'ascent-gnd485.dtb', 'rootfs.cpio.uboot']
       : board === 21316 ? ['kernel.img', 'skyzone-steadydigital.dtb', 'rootfs.squashfs']
-        : ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'])[i], o);
+        : board === 1345405257 ? ['kernel.img', 'betafpv-p1-aio.dtb', 'rootfs.squashfs']
+          : ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'])[i], o);
     h.writeUInt32LE(p.length, o + 32); h.write(sha(p), o + 36);
   });
   h.writeUInt32LE(crc32(h), 508);
@@ -33,6 +35,7 @@ function fixHeader(b) { b.fill(0, 508, 512); b.writeUInt32LE(crc32(b.subarray(0,
 const info = { name: 'fpvOS updater', hardware: 'Gnd485', serial: 'fpvos-ar9311', status: 0, maxChunk: 1024,
   firmware: 'fpvOS unsigned development updates', detail: 'clean RAM mode' };
 const p1Info = { ...info, hardware: 'P1_SKY', serial: 'fpvos-p1-air' };
+const aioInfo = { ...info, hardware: 'P1_AIO', serial: 'fpvos-p1-aio' };
 
 test('P1 board contents select its profile regardless of filename, with shared USB IDs', async () => {
   const image = await prepareFirmware(new File([bundle(0, 1345409867)], 'renamed-vrx.fwu'));
@@ -287,4 +290,49 @@ test('SteadyDigital: the .fwu fpvOS builds (rootfs.squashfs) selects and passes 
   big.writeUInt32LE(25165825, 96 + 104 * 2 + 32); fixHeader(big);
   assert.ok((await parseSteadyDigitalBundle(big)).errors.length);
   assert.ok((await parseFpvosBundle(bundle(0, 21316))).errors.length);
+});
+
+// The P1 AIO: its own board, not the P1 Air's (a NOR, bank 1's partitions),
+// updated in place and verified by the hash its boot record carries.
+test('P1 AIO bundles select its profile only, within bank 1 partitions', async () => {
+  const image = await prepareFirmware(new File([bundle(0, 1345405257)], 'p1.fwu'));
+  assert.equal(image.parsed.profileId, 'fpvos-p1-aio');
+  assert.deepEqual(image.parsed.errors, []);
+  assert.equal(profileForDevice(aioInfo, FPVOS_P1_AIO.meta.usb[0]), FPVOS_P1_AIO);
+  assert.equal(evaluateSelection({ info: aioInfo, profile: FPVOS_P1_AIO, image }).canFlash, true);
+  // an Air bundle never goes to an AIO, nor an AIO bundle to an Air
+  const air = await prepareFirmware(new File([bundle(0, 1345409867)], 'air.fwu'));
+  assert.equal(evaluateSelection({ info: aioInfo, profile: FPVOS_P1_AIO, image: air }).canFlash, false);
+  assert.equal(evaluateSelection({ info: p1Info, profile: FPVOS_P1_AIR, image }).canFlash, false);
+  assert.ok((await parseP1Bundle(bundle(0, 1345405257))).errors.length);
+  for (const edit of [
+    (b) => b.writeUInt32LE(1, 88), (b) => b.write('betafpv-p1-air.dtb', 200), (b) => b.write('rootfs.cpio.gz', 304),
+    (b) => b.writeUInt32LE(0x3a0001, 128), (b) => b.writeUInt32LE(0x40001, 232), (b) => b.writeUInt32LE(0x830001, 336),
+    (b) => b[512] ^= 1,
+  ]) {
+    const b = bundle(0, 1345405257); edit(b);
+    assert.ok((await parseP1AioBundle(fixHeader(b))).errors.length);
+  }
+  for (const change of [{ hardware: 'P1_SKY' }, { serial: 'fpvos-p1-air' }, { status: -1 }]) {
+    assert.notEqual(profileForDevice({ ...aioInfo, ...change }), FPVOS_P1_AIO);
+  }
+});
+
+test('P1 AIO installs once and verifies the postboot hash', async () => {
+  const image = await prepareFirmware(new File([bundle(0, 1345405257)], 'p1-aio.fwu'));
+  for (const opts of [{}, { lostEnd: true }, { wrongHash: true }, { state: -1 }]) {
+    const session = fakeSession(image, { unitInfo: aioInfo, ...opts });
+    const result = flashFirmware(session, FPVOS_P1_AIO, image, { info: aioInfo });
+    if (opts.wrongHash || opts.state) await assert.rejects(result, /SHA-256|installation failed|not installed/);
+    else assert.equal((await result).firmware, image.parsed.sha256);
+    assert.equal(session.calls.filter((c) => c === CMD.FILE_START).length, 1);
+  }
+});
+
+// FPVOS_AIO_FWU=path/to/fpvos-p1-aio.fwu: the bundle fpvOS's build made
+test('a built P1 AIO bundle passes the page checks', { skip: !process.env.FPVOS_AIO_FWU }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const image = await prepareFirmware(new File([readFileSync(process.env.FPVOS_AIO_FWU)], 'fpvos-p1-aio.fwu'));
+  assert.equal(image.parsed.profileId, 'fpvos-p1-aio');
+  assert.deepEqual(image.parsed.errors, []);
 });

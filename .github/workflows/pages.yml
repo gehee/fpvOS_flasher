@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/test.mjs test/archive.test.mjs test/profiles.test.mjs test/unlock.test.mjs test/fpvos.test.mjs test/bootstrap.test.mjs test/p1-bootstrap.test.mjs test/location.test.mjs test/hardware-matrix.test.mjs test/steadydigital-prepare.test.mjs test/prepare-support.test.mjs test/catalog-units.test.mjs
+      - run: node --test test/test.mjs test/archive.test.mjs test/profiles.test.mjs test/unlock.test.mjs test/fpvos.test.mjs test/bootstrap.test.mjs test/p1-bootstrap.test.mjs test/location.test.mjs test/hardware-matrix.test.mjs test/steadydigital-prepare.test.mjs test/prepare-support.test.mjs test/catalog-units.test.mjs test/companion-pages.test.mjs
       - name: P1 recovery image
         run: |
           python3 tools/package-p1-recovery.py --check
@@ -96,7 +96,11 @@ jobs:
         # /preview/ lists first the release candidate the preview commit names
         # in tools/preview-firmware.json (each file checked against its
         # sha256, every board offered), then the same releases; /alpha/ does
-        # the same from the alpha commit's tools/alpha-firmware.json. A page
+        # the same from the alpha commit's tools/alpha-firmware.json, and
+        # /preview1/ from tools/preview1-firmware.json. A file may name its own
+        # "release" and be a unit's SD "card"; "releases": false lists only the
+        # page's own files. The Flasher Companion downloads only from these
+        # pages, so a page's firmware is published here, not linked. A page
         # whose commit has tools/<page>-catalog.json, {"catalog": URL}, gets that
         # as its firmware/catalog.json and nothing else: its catalog and images
         # live elsewhere (a gist, made with make-catalog.mjs --url), and the page
@@ -133,8 +137,13 @@ jobs:
               cat "_site/$page/firmware/catalog.json"
               continue
             fi
+            with_releases=true
             if git show "refs/tags/$page:tools/$page-firmware.json" > "$RUNNER_TEMP/$page.json" 2>/dev/null; then
+              # each file under its own "release" if it has one, else the
+              # list's; a "card": DEVICE file is that unit's SD card image;
+              # "releases": false lists none of fpvOS's releases after them
               candidate=$(jq -r .release "$RUNNER_TEMP/$page.json")
+              with_releases=$(jq -r 'if has("releases") then .releases else true end' "$RUNNER_TEMP/$page.json")
               mkdir -p "$RUNNER_TEMP/$page-fw"
               jq -r '.files[] | "\(.url) \(.sha256) \(.name)"' "$RUNNER_TEMP/$page.json" |
                 while read -r url sum name; do
@@ -142,10 +151,49 @@ jobs:
                   curl -sfL --retry 3 -o "$RUNNER_TEMP/$page-fw/$name" "$url"
                   echo "$sum  $RUNNER_TEMP/$page-fw/$name" | sha256sum -c -
                 done
-              node tools/make-catalog.mjs --every-board --release "$candidate" --out "_site/$page/firmware" "$RUNNER_TEMP/$page-fw"/*
+              jq -r --arg top "$candidate" \
+                'reduce (.files[] | .release // $top) as $r ([]; if index([$r]) then . else . + [$r] end) | .[]' \
+                "$RUNNER_TEMP/$page.json" |
+                while read -r rel; do
+                  args=()
+                  while read -r name card; do
+                    if [ "$card" = - ]; then args+=("$RUNNER_TEMP/$page-fw/$name")
+                    else args+=(--card "$card=$RUNNER_TEMP/$page-fw/$name"); fi
+                  done < <(jq -r --arg r "$rel" --arg top "$candidate" \
+                    '.files[] | select((.release // $top) == $r) | "\(.name) \(.card // "-")"' "$RUNNER_TEMP/$page.json")
+                  node tools/make-catalog.mjs --every-board --release "$rel" --out "_site/$page/firmware" "${args[@]}"
+                done
             fi
-            releases "_site/$page/firmware"
+            if [ "$with_releases" != false ]; then releases "_site/$page/firmware"; fi
           done
+      - name: Flasher Companion
+        # companion/<release>.json for each page's Flasher Companion release:
+        # the page's firmware/catalog.json with the page added. The app reads
+        # its own release's at start (fpvOS_flasher_companion src/page.rs), so
+        # the page whose commit names a release (RECOVERY_APP_RELEASE in
+        # prepare-support.js) owns that build: moving the tag moves the app.
+        # The live page names none and links the latest release, which it owns
+        # unless another page names it; two pages naming one release fail here.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f tools/companion-pages.mjs ]; then echo "no companion tool in this commit"; exit 0; fi
+          named() {   # ref: the Companion release its commit names, if any
+            git show "$1:prepare-support.js" 2>/dev/null |
+              sed -n "s/^export const RECOVERY_APP_RELEASE = '\([^']*\)'.*/\1/p" | head -1
+          }
+          rel=$(named refs/tags/live)
+          if [ -n "$rel" ]; then
+            entries=(".:$rel:named")
+          else
+            latest=$(gh release view -R gehee/fpvOS_flasher_companion --json tagName -q .tagName || true)
+            entries=(".:$latest:latest")
+          fi
+          for page in preview preview1 alpha; do
+            [ -d "_site/$page" ] || continue
+            entries+=("$page:$(named "refs/tags/$page"):named")
+          done
+          node tools/companion-pages.mjs _site https://gehee.github.io/fpvOS_flasher/ "${entries[@]}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:

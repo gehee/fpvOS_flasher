@@ -42,6 +42,7 @@ a level until its fix is checked on hardware.
 | Skyzone SteadyDigital | 3 Tested |
 | Ascent VRX | 2 Boots |
 | BETAFPV P1 HD VRX (Standard, Nano), VR04 HD and HD Pro goggles | 2 Boots |
+| BETAFPV P1 AIO | 1 Experimental |
 
 Ratings set 2026-12-06. Where a hardware check behind a rating left no stock
 version or host OS, the tables below keep ☑️ for it.
