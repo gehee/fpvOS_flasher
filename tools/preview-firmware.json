@@ -10,8 +10,10 @@
     "release of its own. Releases are listed in the order they first appear here, and",
     "the page and the Companion take a board's first one: the BETAFPV P1 Air's",
     "2026.11.beta1+gfd633159 (fpvOS next, kestrel-air 371740f, stock 2.1.2's tuning) comes first, ahead of",
-    "the release candidate's P1 Air image; the P1 AIO's 2026.11.beta1+gc829d807 comes",
-    "last, the only AIO image there is."
+    "the release candidate's P1 Air image; the P1 AIO's come last: 2026.11.beta1+gc22771b7",
+    "(fpvOS next c22771b: its updater makes the boot record from the unit's own GPT",
+    "record 0, so updates and Back to stock work on every unit; not yet run on",
+    "hardware), then 2026.11.beta1+gc829d807, the one a tester's unit ran."
   ],
   "release": "2026.11.beta1",
   "files": [
@@ -55,6 +57,12 @@
       "name": "fpvos-steadydigital-2026.11.beta1.fwu",
       "url": "https://gist.githubusercontent.com/gehee/eb52744783c456b7f9101834ef99f82c/raw/e8a0804dfd8513dfa1c9bb3973a28bc66d83f0ef/fpvos-steadydigital-2026.11.beta1.fwu",
       "sha256": "bb21e7b007e8305c1ef7ec3c3b04eef97d55ae1b44b3ab4c5bb252fe70d103eb"
+    },
+    {
+      "name": "fpvos-p1-aio-2026.11.beta1-gc22771b7.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/c672b612ec499e309979fe296d553454671c0a1e/fpvos-p1-aio-2026.11.beta1-gc22771b7.fwu",
+      "sha256": "c3cfac48b6a95dde6024b1907137c7db16293dc1fce51feef9147373ea46828b",
+      "release": "2026.11.beta1+gc22771b7"
     },
     {
       "name": "fpvos-p1-aio-2026.11.beta1-gc829d807.fwu",
