@@ -33,10 +33,10 @@ export function browserPrepareSupport(userAgent = '') {
 // names below must match that workflow's output. Both names are fixed, so the
 // latest release is the download, with nothing to change here per release -
 // unless this commit names a release of its own (RECOVERY_APP_RELEASE): a page
-// that needs an app the latest one is not (a test page: /preview1/'s app, a
-// prerelease that never becomes latest, reads /preview1/'s catalog and hands
+// that needs an app the latest one is not (the preview page's app, a
+// prerelease that never becomes latest, reads /preview/'s catalog and hands
 // the unit back there). Back to null before this commit becomes `live`.
-export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.4-preview1';
+export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.4-preview';
 // Served from localhost (e.g. local testing over an SSH tunnel), take the apps
 // from ./recovery-app/ beside the page instead, so the download works without a
 // published release.
