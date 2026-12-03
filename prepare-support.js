@@ -36,7 +36,7 @@ export function browserPrepareSupport(userAgent = '') {
 // that needs an app the latest one is not (the preview page's app, a
 // prerelease that never becomes latest, reads /preview/'s catalog and hands
 // the unit back there). Back to null before this commit becomes `live`.
-export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.4-preview';
+export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.5-preview';
 // Served from localhost (e.g. local testing over an SSH tunnel), take the apps
 // from ./recovery-app/ beside the page instead, so the download works without a
 // published release.
