@@ -9,17 +9,17 @@
     "ground bundles have not run on hardware. Two more from a third gist, each a",
     "release of its own. Releases are listed in the order they first appear here, and",
     "the page and the Companion take a board's first one: the BETAFPV P1 Air's",
-    "2026.11.beta1+gca22a81f (fpvOS next, kestrel-air 371740f) comes first, ahead of",
+    "2026.11.beta1+gfd633159 (fpvOS next, kestrel-air 371740f, stock 2.1.2's tuning) comes first, ahead of",
     "the release candidate's P1 Air image; the P1 AIO's 2026.11.beta1+gc829d807 comes",
     "last, the only AIO image there is."
   ],
   "release": "2026.11.beta1",
   "files": [
     {
-      "name": "fpvos-p1-air-2026.11.beta1-gca22a81f.fwu",
-      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/034e493991aa11276fa876f72937c846140d22f8/fpvos-p1-air-2026.11.beta1-gca22a81f.fwu",
-      "sha256": "9411e59cefc5b6065982b57039ca865bcaf512941c1fb7178efeaa736ff44c09",
-      "release": "2026.11.beta1+gca22a81f"
+      "name": "fpvos-p1-air-2026.11.beta1-gfd633159.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/3de471b600896bdf9e5b477f1fed640486c3ac18/fpvos-p1-air-2026.11.beta1-gfd633159.fwu",
+      "sha256": "d864ff15a6bf476fe4be2b2179df6372286f8313e6ec17a91465186eaf5d931f",
+      "release": "2026.11.beta1+gfd633159"
     },
     {
       "name": "Ascent_H_Sky_18_21_10.img",
