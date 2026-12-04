@@ -10,10 +10,12 @@
     "release of its own. Releases are listed in the order they first appear here, and",
     "the page and the Companion take a board's first one: the BETAFPV P1 Air's",
     "2026.11.beta1+gfd633159 (fpvOS next, kestrel-air 371740f, stock 2.1.2's tuning) comes first, ahead of",
-    "the release candidate's P1 Air image; the P1 AIO's come last: 2026.11.beta1+gc22771b7",
-    "(fpvOS next c22771b: its updater makes the boot record from the unit's own GPT",
-    "record 0, so updates and Back to stock work on every unit; not yet run on",
-    "hardware), then 2026.11.beta1+gc829d807, the one a tester's unit ran."
+    "the release candidate's P1 Air image; the P1 AIO's comes last: 2026.11.beta1+g35a9a509",
+    "(fpvOS next 35a9a50: fpvOS on whichever bank stock is not on, including units whose",
+    "stock runs from bank 1; its updater updates and returns to stock on both kinds, and",
+    "restarts into the USB loader on request; install and Back to stock run on such a unit).",
+    "The older AIO images are no longer listed: their updater refuses units whose stock",
+    "runs from bank 1, and a unit must not be downgraded onto one."
   ],
   "release": "2026.11.beta1",
   "files": [
@@ -59,16 +61,10 @@
       "sha256": "bb21e7b007e8305c1ef7ec3c3b04eef97d55ae1b44b3ab4c5bb252fe70d103eb"
     },
     {
-      "name": "fpvos-p1-aio-2026.11.beta1-gc22771b7.fwu",
-      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/c672b612ec499e309979fe296d553454671c0a1e/fpvos-p1-aio-2026.11.beta1-gc22771b7.fwu",
-      "sha256": "c3cfac48b6a95dde6024b1907137c7db16293dc1fce51feef9147373ea46828b",
-      "release": "2026.11.beta1+gc22771b7"
-    },
-    {
-      "name": "fpvos-p1-aio-2026.11.beta1-gc829d807.fwu",
-      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/4e26ab762eb3d307be24d5a46fecdb31c9df05a3/fpvos-p1-aio-2026.11.beta1-gc829d807.fwu",
-      "sha256": "c0706b1b9b4b47a66c42813c1b44f10c1cd74a077ce28a3ab3c0cd05c874e144",
-      "release": "2026.11.beta1+gc829d807"
+      "name": "fpvos-p1-aio-2026.11.beta1-g35a9a509.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/037eafb9ef8894d4325d7158c62a5fdc1588c004/fpvos-p1-aio-2026.11.beta1-g35a9a509.fwu",
+      "sha256": "74e2ceca0f023fab7a041d64d1353a0c4010eb8257584dee595d9861634b1d69",
+      "release": "2026.11.beta1+g35a9a509"
     }
   ]
 }
