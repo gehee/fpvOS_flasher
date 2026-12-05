@@ -16,13 +16,30 @@
     "restarts into the USB loader on request; install and Back to stock run on such a unit).",
     "The older AIO images are no longer listed: their updater refuses units whose stock",
     "runs from bank 1, and a unit must not be downgraded onto one.",
-    "The BETAFPV VR04 HD Pro's 2026.11.beta1+g02103c06 comes first, ahead of the",
+    "The BETAFPV VR04 HD Pro's and VR04 HD's 2026.11.beta1+g255c30bf come first:",
+    "fpvOS next 9a26f80 with PR #40 (255c30b): the display bridge and backlight",
+    "(#29), the DS1307 loaded after the GPIO rails (#30), malloc tunables and a",
+    "6 MiB smaller RAM root (#33), kestrel-gnd e595d9f1 (RX supply warning, VR04 HD",
+    "brightness, DVR split on a camera mode change, #35). Not yet run on a unit.",
+    "The VR04 HD Pro's earlier 2026.11.beta1+g02103c06 follows, ahead of the",
     "release candidate's goggles Pro bundle: fpvOS main 02103c0, its display bridge on",
     "I2C0, its backlight, its clock after a cold boot (issue #29); the bridge init's",
     "retry has not run on a unit."
   ],
   "release": "2026.11.beta1",
   "files": [
+    {
+      "name": "fpvos-vr04-hd-pro-2026.11.beta1-g255c30bf.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/d9c7c7417cdd4ffd3a0af6a28137293d77167451/fpvos-vr04-hd-pro-2026.11.beta1-g255c30bf.fwu",
+      "sha256": "a0c9c90fff7031111a4399b1e45b9e153cc1b53d8051d83412b005fac7ffafa6",
+      "release": "2026.11.beta1+g255c30bf"
+    },
+    {
+      "name": "fpvos-vr04-hd-2026.11.beta1-g255c30bf.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/d9c7c7417cdd4ffd3a0af6a28137293d77167451/fpvos-vr04-hd-2026.11.beta1-g255c30bf.fwu",
+      "sha256": "b2041af0eed528b74bfa5f921c8da760c15b7420aee169b1ba4f27230145f795",
+      "release": "2026.11.beta1+g255c30bf"
+    },
     {
       "name": "fpvos-p1-gnd-goggles-pro-2026.11.beta1-g02103c06.fwu",
       "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/17ccb4826a8d99447d20709638f0ebac9097c9ba/fpvos-p1-gnd-goggles-pro-2026.11.beta1-g02103c06.fwu",
