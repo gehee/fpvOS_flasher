@@ -15,10 +15,20 @@
     "stock runs from bank 1; its updater updates and returns to stock on both kinds, and",
     "restarts into the USB loader on request; install and Back to stock run on such a unit).",
     "The older AIO images are no longer listed: their updater refuses units whose stock",
-    "runs from bank 1, and a unit must not be downgraded onto one."
+    "runs from bank 1, and a unit must not be downgraded onto one.",
+    "The BETAFPV VR04 HD Pro's 2026.11.beta1+g02103c06 comes first, ahead of the",
+    "release candidate's goggles Pro bundle: fpvOS main 02103c0, its display bridge on",
+    "I2C0, its backlight, its clock after a cold boot (issue #29); the bridge init's",
+    "retry has not run on a unit."
   ],
   "release": "2026.11.beta1",
   "files": [
+    {
+      "name": "fpvos-p1-gnd-goggles-pro-2026.11.beta1-g02103c06.fwu",
+      "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/17ccb4826a8d99447d20709638f0ebac9097c9ba/fpvos-p1-gnd-goggles-pro-2026.11.beta1-g02103c06.fwu",
+      "sha256": "a1d68fa585f50bb7212ed36fc16c3a81e0081d166b53a6a62fe78a204cd1c515",
+      "release": "2026.11.beta1+g02103c06"
+    },
     {
       "name": "fpvos-p1-air-2026.11.beta1-gfd633159.fwu",
       "url": "https://gist.githubusercontent.com/gehee/738507799fc5dff3c0d8088cb34cbc75/raw/3de471b600896bdf9e5b477f1fed640486c3ac18/fpvos-p1-air-2026.11.beta1-gfd633159.fwu",
