@@ -18,6 +18,34 @@ Flashing the fpvOS air image? Follow
 on hardware from that OS · ❌ not supported. Every path also runs in the
 simulated tests (Node and headless Chrome, on Linux in CI).
 
+### Ratings
+
+The page rates each device out of 4, as a gauge beside it (its word on hover,
+the key under **What the ratings mean**):
+
+1. **Experimental**: not yet run on a unit, or install, update and return to
+   stock not all checked on hardware.
+2. **Boots**: install, update and return to stock checked on hardware, with
+   video. Known issues may be open.
+3. **Tested**: as Boots, and no open issue affects video, display or install.
+4. **Proven**: as Tested, on several units and across releases with no fix of
+   its own.
+
+A device-specific bug that breaks video, display or install takes a device down
+a level until its fix is checked on hardware.
+
+| Device | Rating |
+| --- | --- |
+| Ascent Lite, Ascent Lite+ | 4 Proven |
+| Ascent VRX Pro | 4 Proven (from an SD card, not this page) |
+| BETAFPV P1 Air | 3 Tested; some older units may have issues |
+| Skyzone SteadyDigital | 3 Tested |
+| Ascent VRX | 2 Boots |
+| BETAFPV P1 HD VRX (Standard, Nano), VR04 HD and HD Pro goggles | 2 Boots |
+
+Ratings set 2026-12-06. Where a hardware check behind a rating left no stock
+version or host OS, the tables below keep ☑️ for it.
+
 ### Stock → fpvOS
 
 One row per stock version: check your unit's stock version against it. A
@@ -29,15 +57,15 @@ image without a version check, so other Lite versions may work).
 | Ascent Lite | 17.5.3 | ☑️ | ☑️ | ☑️ | |
 | | 18.21.10 | ✅ | ✅ | ✅ | Linux, macOS and Windows: stock → fpvOS 2026.10.beta4-99 (test build), 2026-11-23 |
 | Ascent Lite+ | 18.21.10 | ✅ | ✅ | ✅ | Linux, macOS and Windows: stock → fpvOS 2026.10.beta4-99 (test build), 2026-11-23; keeps its serial number |
-| Ascent VRX | 17.5.3 | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
-| | 17.5.8 | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
-| | 18.21.10 | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
+| Ascent VRX | 17.5.3 | ☑️ | ☑️ | ☑️ | checked on hardware (rated Boots); stock version and host OS not recorded |
+| | 17.5.8 | ☑️ | ☑️ | ☑️ | |
+| | 18.21.10 | ☑️ | ☑️ | ☑️ | |
 | BETAFPV P1 Air | 1.0.44 | ✅ | ✅ | ✅ | Linux: flashed by gehee (Linux Chromium, 2026-11-03), and again from this page 2026-11-23 (Linux Chromium), its bootloader detected with no version to pick. Windows (app 0.4.2) and macOS (app 0.4.5): through the fpvOS Recovery app, 2026-11-23, its bootloader detected the same way |
 | | 2.0.5 | ☑️ | ❌ | ❌ | bootloader checked offline only; needs a P1 build with the U-Boot bank-selection fix |
 | | 2.0.6 | ☑️ | ❌ | ❌ | bootloader checked offline only; needs the bank-selection fix |
 | | 2.1.2 | ✅ | ✅ | ✅ | Linux: flashed by mh1412 (PR #2), and again from this page 2026-11-23 (Linux Chromium), its bootloader detected with no version to pick. macOS and Windows: through the fpvOS Recovery app, 2026-11-23 (Windows again with app 0.4.1; that time the unit needed a manual restart before the flasher could connect); fpvOS went to the bank stock was not running from, stock 2.1.2 kept on the other |
-| BETAFPV VR04 HD FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested: the bootloaders are the P1 Air's two, checked offline in the vendor's packages only; the fpvOS `p1-gnd` image has not run on a unit |
-| BETAFPV VR04 HD Pro FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | not yet hardware-tested; the same recovery; its own bundle, `fpvos-vr04-hd-pro`: stock programs a GM8773C bridge over I2C, which sends the panel its init, where the VR04 HD's panel takes it from the SoC. Its display driver is written from the stock firmware alone (the I2C bus and the lane clock are inferred); no brightness control, and the USB-C DisplayPort output is not driven. `fpvos-vr04-hd` is expected to show no picture on it |
+| BETAFPV VR04 HD FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | checked on hardware (rated Boots); stock version and host OS not recorded. The bootloaders are the P1 Air's two |
+| BETAFPV VR04 HD Pro FPV Goggles | 1.0.44, 2.0.5, 2.0.6, 2.1.4 | ☑️ | ☑️ | ☑️ | checked on hardware (rated Boots); stock version and host OS not recorded; the same recovery; its own bundle, `fpvos-vr04-hd-pro`: stock programs a GM8773C bridge over I2C, which sends the panel its init, where the VR04 HD's panel takes it from the SoC. Its display driver was written from the stock firmware alone;  the USB-C DisplayPort output is not driven. `fpvos-vr04-hd` is expected to show no picture on it |
 | BETAFPV P1 HD VRX (Standard) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | verified through the Nano, the same board and stock firmware (one stock product, `P1_GND_VRX`); the same recovery; its bundle is `fpvos-p1-hd-vrx`, shared with the Nano |
 | BETAFPV P1 HD VRX (Nano) | 2.0.8, 2.1.4 | ☑️ | ☑️ | ☑️ | verified: installed from /preview1/ (2026.12.beta1-fe529882) and released as 2026.11.beta1; the same recovery; its bundle is `fpvos-p1-hd-vrx` |
 | Skyzone SteadyDigital | SD10P_V2.0.0B03 | ✅ | ✅ | ✅ | macOS (2026-11-22) and Windows (2026-11-23) through the fpvOS Recovery app: stock → recovery → install, display and video working; fpvOS goes to the bank stock is not running from, stock kept on the other |
@@ -59,10 +87,10 @@ itself. The app only uses the unit's memory; the page then installs as usual.
 | Device | How | Linux | macOS | Windows | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Ascent Lite / Lite+ | fpvOS `.img` through the unit's updater | ☑️ | ☑️ | ☑️ | host OS not recorded |
-| Ascent VRX | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
-| BETAFPV P1 Air | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | the 2026-11-03 install ran this step on Linux; no later update recorded |
-| BETAFPV VR04 goggles / P1 HD VRX | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
-| Skyzone SteadyDigital | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | not yet hardware-tested |
+| Ascent VRX | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | checked on hardware (rated Boots); host OS not recorded |
+| BETAFPV P1 Air | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | the 2026-11-03 install ran this step on Linux; checked on hardware since (rated Tested), host OS not recorded |
+| BETAFPV VR04 goggles / P1 HD VRX | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | checked on hardware (rated Boots); host OS not recorded |
+| Skyzone SteadyDigital | `.fwu` through fpvOS recovery | ☑️ | ☑️ | ☑️ | checked on hardware (rated Tested); host OS not recorded |
 
 Stock → stock (Ascent signed upgrades, the unlocked VRX downgrade to 17.5.8)
 works on any OS and was hardware-tested; host OS not recorded.
@@ -116,8 +144,8 @@ the [P1 firmware README](https://github.com/gehee/fpvOS/blob/main/br-external/bo
    **Connect** and pick its port.
 2. The page shows the device and what it runs. **Install fpvOS <release>**
    downloads the image published for it, checks it and asks once before
-   flashing. Only devices proven on hardware get one (the Ascent Lite / Lite+
-   for now).
+   flashing. Every device the page installs gets one; its rating says how far
+   it is proven.
 
 To flash your own file, open **More options**, drop an image or an archive
 holding one (the vendor's `.zip` works as is), read the checks and click
