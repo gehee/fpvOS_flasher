@@ -6,7 +6,9 @@ name: pages
 # the `preview1` tag's at /preview1/ and the `alpha` tag's at /alpha/ (index.html, application
 # modules, assets and fonts; not the tests). main moves on without changing
 # any page. Every deploy rebuilds them all, so a push of one tag keeps the
-# others; deleting `preview` or `alpha` takes its page down.
+# others; deleting `preview` or `alpha` takes its page down. Each page and its
+# firmware catalog are built from its own tagged commit (tools/build-page.sh),
+# so a tag push never changes another page; this file only runs them.
 #   git tag -f live <commit> && git push -f origin live
 #   git tag -f preview <commit> && git push -f origin preview
 #   git tag -f preview1 <commit> && git push -f origin preview1
@@ -43,7 +45,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/test.mjs test/archive.test.mjs test/profiles.test.mjs test/unlock.test.mjs test/fpvos.test.mjs test/bootstrap.test.mjs test/p1-bootstrap.test.mjs test/location.test.mjs test/hardware-matrix.test.mjs test/steadydigital-prepare.test.mjs test/prepare-support.test.mjs test/catalog-units.test.mjs
+      - run: node --test test/test.mjs test/archive.test.mjs test/profiles.test.mjs test/unlock.test.mjs test/fpvos.test.mjs test/bootstrap.test.mjs test/p1-bootstrap.test.mjs test/location.test.mjs test/hardware-matrix.test.mjs test/steadydigital-prepare.test.mjs test/prepare-support.test.mjs test/catalog-units.test.mjs test/companion-pages.test.mjs
       - name: P1 recovery image
         run: |
           python3 tools/package-p1-recovery.py --check
@@ -92,60 +94,67 @@ jobs:
       - name: Firmware
         # every fpvOS release's images, newest first, for the page's firmware
         # choice: a browser cannot download them from the release page (no CORS
-        # on GitHub's asset host), so they are published next to the pages.
-        # /preview/ lists first the release candidate the preview commit names
-        # in tools/preview-firmware.json (each file checked against its
-        # sha256, every board offered), then the same releases; /alpha/ does
-        # the same from the alpha commit's tools/alpha-firmware.json. A page
-        # whose commit has tools/<page>-catalog.json, {"catalog": URL}, gets that
-        # as its firmware/catalog.json and nothing else: its catalog and images
-        # live elsewhere (a gist, made with make-catalog.mjs --url), and the page
-        # and the Flasher Companion follow it there. The live page reads none of these.
+        # on GitHub's asset host), so they are published next to the pages, and
+        # the Flasher Companion downloads only from these pages. They are
+        # downloaded once here; each page's catalog is then built by its own
+        # commit's tools/build-page.sh, run from a checkout of that tag, so the
+        # live commit builds the root page and the preview commit /preview/,
+        # whichever tag's push started this run. A tagged commit from before
+        # build-page.sh gets this commit's copy run from its own checkout.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -f tools/make-catalog.mjs ]; then echo "no catalog tool in this commit"; exit 0; fi
-          tags=$(gh release list -R gehee/fpvOS --exclude-drafts -L 20 --json tagName -q '.[].tagName')
-          for tag in $tags; do
-            mkdir -p "$RUNNER_TEMP/fw/$tag"
-            gh release download "$tag" -R gehee/fpvOS -D "$RUNNER_TEMP/fw/$tag" -p '*.img' -p '*.fwu' || rm -rf "$RUNNER_TEMP/fw/$tag"
+          fw="$RUNNER_TEMP/fw"
+          mkdir -p "$fw"
+          gh release list -R gehee/fpvOS --exclude-drafts -L 20 --json tagName -q '.[].tagName' > "$fw/tags"
+          while read -r tag; do
+            mkdir -p "$fw/$tag"
+            gh release download "$tag" -R gehee/fpvOS -D "$fw/$tag" -p '*.img' -p '*.fwu' || rm -rf "$fw/$tag"
+          done < "$fw/tags"
+          for page in live preview preview1 alpha; do
+            out=_site/$page/firmware; [ "$page" = live ] && out=_site/firmware
+            [ "$page" = live ] || [ -d "_site/$page" ] || continue
+            src="$RUNNER_TEMP/src/$page"
+            git worktree add -q --detach "$src" "refs/tags/$page"
+            if [ ! -f "$src/tools/make-catalog.mjs" ]; then echo "$page: no catalog tool in its commit"; continue; fi
+            if [ ! -f "$src/tools/build-page.sh" ]; then
+              echo "$page: its commit has no tools/build-page.sh; this commit's copy runs in its checkout"
+              cp tools/build-page.sh "$src/tools/build-page.sh"
+            fi
+            echo "== $page, built by $(git rev-parse --short "refs/tags/$page^{commit}")"
+            bash "$src/tools/build-page.sh" "$page" "$PWD/$out" "$fw"
           done
-          releases() {   # OUT: every release's images, newest first, after what OUT lists
-            # A point re-release (2026.10.beta4.1) is listed under its release's
-            # name (2026.10.beta4): the page does not tell the two files apart,
-            # and the newest one of a name is the one listed.
-            listed=" "
-            for tag in $tags; do
-              [ -d "$RUNNER_TEMP/fw/$tag" ] || continue
-              name=$(printf '%s' "$tag" | sed -E 's/^(.*\.beta[0-9]+)\.[0-9]+$/\1/')
-              case "$listed" in *" $name "*) continue ;; esac
-              listed="$listed$name "
-              node tools/make-catalog.mjs --release "$name" --out "$1" "$RUNNER_TEMP/fw/$tag"/*
-            done
+      - name: Flasher Companion
+        # companion/<release>.json for each page's Flasher Companion release:
+        # the page's firmware/catalog.json with the page added. The app reads
+        # its own release's at start (fpvOS_flasher_companion src/page.rs), so
+        # the page whose commit names a release (RECOVERY_APP_RELEASE in
+        # prepare-support.js) owns that build: moving the tag moves the app.
+        # The live page names none and links the latest release, which it owns
+        # unless another page names it; two pages naming one release fail here.
+        # The live commit's tool writes them (this commit's if it has none).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tool="$RUNNER_TEMP/src/live/tools/companion-pages.mjs"
+          [ -f "$tool" ] || tool=tools/companion-pages.mjs
+          if [ ! -f "$tool" ]; then echo "no companion tool"; exit 0; fi
+          named() {   # ref: the Companion release its commit names, if any
+            git show "$1:prepare-support.js" 2>/dev/null |
+              sed -n "s/^export const RECOVERY_APP_RELEASE = '\([^']*\)'.*/\1/p" | head -1
           }
-          releases _site/firmware
+          rel=$(named refs/tags/live)
+          if [ -n "$rel" ]; then
+            entries=(".:$rel:named")
+          else
+            latest=$(gh release view -R gehee/fpvOS_flasher_companion --json tagName -q .tagName || true)
+            entries=(".:$latest:latest")
+          fi
           for page in preview preview1 alpha; do
             [ -d "_site/$page" ] || continue
-            if git show "refs/tags/$page:tools/$page-catalog.json" > "$RUNNER_TEMP/$page-catalog.json" 2>/dev/null; then
-              jq -e '.catalog | strings | test("^https://")' "$RUNNER_TEMP/$page-catalog.json" >/dev/null
-              mkdir -p "_site/$page/firmware"
-              jq '{catalog}' "$RUNNER_TEMP/$page-catalog.json" > "_site/$page/firmware/catalog.json"
-              cat "_site/$page/firmware/catalog.json"
-              continue
-            fi
-            if git show "refs/tags/$page:tools/$page-firmware.json" > "$RUNNER_TEMP/$page.json" 2>/dev/null; then
-              candidate=$(jq -r .release "$RUNNER_TEMP/$page.json")
-              mkdir -p "$RUNNER_TEMP/$page-fw"
-              jq -r '.files[] | "\(.url) \(.sha256) \(.name)"' "$RUNNER_TEMP/$page.json" |
-                while read -r url sum name; do
-                  case "$name" in */*|.*|'') echo "bad file name: $name"; exit 1 ;; esac
-                  curl -sfL --retry 3 -o "$RUNNER_TEMP/$page-fw/$name" "$url"
-                  echo "$sum  $RUNNER_TEMP/$page-fw/$name" | sha256sum -c -
-                done
-              node tools/make-catalog.mjs --every-board --release "$candidate" --out "_site/$page/firmware" "$RUNNER_TEMP/$page-fw"/*
-            fi
-            releases "_site/$page/firmware"
+            entries+=("$page:$(named "refs/tags/$page"):named")
           done
+          node "$tool" _site https://gehee.github.io/fpvOS_flasher/ "${entries[@]}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
