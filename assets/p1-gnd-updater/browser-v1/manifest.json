@@ -4,7 +4,7 @@
   "board": "p1-gnd",
   "board_id": 1345406788,
   "source": "https://github.com/gehee/fpvOS",
-  "source_commit": "9fb3b6dd9826c1b2cecc84a4222a887a9441df59",
+  "source_commit": "ee0531f040cb3ada8be597b30dcfb0457fac5a67",
   "build_config": "p1gnd_defconfig, kernel with board/p1-gnd/linux-recovery.fragment",
   "supported_stock_firmware": [
     "1.0.44.rel",
@@ -15,18 +15,18 @@
   ],
   "files": {
     "kernel.img": {
-      "size": 4240896,
-      "sha256": "ab5935c57103459fcf8751bdde068bcd488777aff48b1c925e2e4a77892c9cb7",
+      "size": 4337408,
+      "sha256": "09fdf0ca7e07e97450abff3f2e83a438c08bc81ca73c6b610a7d9f91e4ce14af",
       "address": 608174080
     },
     "betafpv-p1-gnd.dtb": {
-      "size": 8317,
-      "sha256": "e95e474ba826ecf2b29b4809343c3667ff1193dedb13c55b358ff64114c23779",
+      "size": 8971,
+      "sha256": "5556dfc08aad5c89167832a54d450824b79d5f1300945cb119a798177a3758e2",
       "address": 570949632
     },
     "recovery-initrd.img": {
-      "size": 1332,
-      "sha256": "c2e84af285799781395b46363407c2178c93ccc647a2eb09053f7532f517b344",
+      "size": 1495,
+      "sha256": "ce915d40debab54b34575685987295a143e29a7d1db22fac7ff8227b4ca8e4fc",
       "address": 637534208
     }
   },

@@ -55,7 +55,7 @@ repeatedly flash unverified images. This does not recover damaged SPL/U-Boot.
 Source and assets
 -----------------
 Kernel and DTB: https://github.com/gehee/fpvOS
-Commit: 473a058d3e990fd721cafcfad7d4da7303f4dbc0 (manifest.json source_commit), unmodified.
+Commit: ee0531f040cb3ada8be597b30dcfb0457fac5a67 (manifest.json source_commit), on next.
 Build: ./build.sh p1-air-source && ./build.sh p1-air-source recovery
 Files: output/p1-air-source/images/kernel-recovery.img (shipped here as
 kernel.img) and betafpv-p1-air.dtb
@@ -63,6 +63,12 @@ The kernel is the slim upload recovery kernel (no camera, encoder or input;
 see board/p1-air/linux-recovery.fragment). It embeds the independent
 fpvos-recovery root and the P1 updater, which installs fpvOS on whichever
 bank stock is not running from.
+
+The updater in this recovery (fpvOS 215bf29 and later) installs only bundles
+whose root is rootfs.squashfs, which the unit mounts from flash; it refuses
+the older bundles with rootfs.cpio.gz. A unit already running an older fpvOS
+takes only those older bundles through its own updater: switch it back to
+stock from this page first, then prepare it here.
 
 browser-v1/manifest.json pins exact sizes, SHA-256 hashes, RAM destinations and
 supported bootloader fingerprints. The flasher pins the manifest hash too.

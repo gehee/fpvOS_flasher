@@ -7,6 +7,7 @@ import { profileForDevice, getProfile } from '../devices/index.js';
 import { CMD, crc32, Session, encodeFrame, TimeoutError } from '../transports/ascent.js';
 import { storedZip } from './fixtures.mjs';
 import { FPVOS_P1_AIR, parseP1Bundle } from '../devices/fpvos-p1-air.js';
+import { parseP1GndBundle } from '../devices/fpvos-p1-gnd.js';
 import { FPVOS_P1_AIO, parseP1AioBundle } from '../devices/fpvos-p1-aio.js';
 import { WebSerialLink } from '../transports/web-serial.js';
 import { FPVOS_REBOOT_VERIFY } from '../stages/fpvos.js';
@@ -25,7 +26,7 @@ function bundle(kind = 0, board = 485) {
     h.write((board === 485 ? ['kernel.img', 'ascent-gnd485.dtb', 'rootfs.cpio.uboot']
       : board === 21316 ? ['kernel.img', 'skyzone-steadydigital.dtb', 'rootfs.squashfs']
         : board === 1345405257 ? ['kernel.img', 'betafpv-p1-aio.dtb', 'rootfs.squashfs']
-          : ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'])[i], o);
+          : ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.squashfs'])[i], o);
     h.writeUInt32LE(p.length, o + 32); h.write(sha(p), o + 36);
   });
   h.writeUInt32LE(crc32(h), 508);
@@ -290,6 +291,19 @@ test('SteadyDigital: the .fwu fpvOS builds (rootfs.squashfs) selects and passes 
   big.writeUInt32LE(25165825, 96 + 104 * 2 + 32); fixHeader(big);
   assert.ok((await parseSteadyDigitalBundle(big)).errors.length);
   assert.ok((await parseFpvosBundle(bundle(0, 21316))).errors.length);
+});
+
+// fpvOS 215bf29 on: the P1 Air's and the P1 ground units' root is the squashfs
+// the unit mounts from flash. The older bundles (rootfs.cpio.gz) are refused:
+// the recovery this page loads no longer installs them.
+test('P1 Air and P1 ground bundles take rootfs.squashfs; the old cpio root is refused', async () => {
+  const name = (b, at, text) => { b.fill(0, at, at + 32); b.write(text, at); };
+  const gnd = (root) => { const b = bundle(0, 1345406788); name(b, 96 + 104, 'p1-gnd.dtb'); name(b, 96 + 104 * 2, root); return fixHeader(b); };
+  const air = (root) => { const b = bundle(0, 1345409867); name(b, 96 + 104 * 2, root); return fixHeader(b); };
+  assert.deepEqual((await parseP1Bundle(air('rootfs.squashfs'))).errors, []);
+  assert.deepEqual((await parseP1GndBundle(gnd('rootfs.squashfs'))).errors, []);
+  assert.ok((await parseP1Bundle(air('rootfs.cpio.gz'))).errors.length);
+  assert.ok((await parseP1GndBundle(gnd('rootfs.cpio.gz'))).errors.length);
 });
 
 // The P1 AIO: its own board, not the P1 Air's (a NOR, bank 1's partitions),

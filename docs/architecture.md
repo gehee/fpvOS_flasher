@@ -174,7 +174,9 @@ Windows/macOS HID behavior is not yet qualified.
 `devices/fpvos-bundle.js` validates the shared `FPVOSUP1` envelope using each
 board's manifest policy. `devices/fpvos-p1-air.js` uses board ID 1345409867,
 hardware `P1_SKY`, serial `fpvos-p1-air`, and the ordered components `kernel.img`,
-`betafpv-p1-air.dtb`, `rootfs.cpio.gz`. Only full kind-0 installs are accepted.
+`betafpv-p1-air.dtb`, `rootfs.squashfs` (the root the unit mounts from flash,
+since fpvOS 215bf29; the older `rootfs.cpio.gz` bundles are refused). Only full
+kind-0 installs are accepted.
 Its limits follow the P1 firmware backend; VRX kind-1 restoration is excluded.
 The existing fpvOS stage sequence handles clean recovery, install status and
 postboot SHA verification for both boards.

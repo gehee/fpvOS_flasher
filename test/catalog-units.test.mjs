@@ -22,7 +22,7 @@ function bundle(compatible, release = '2026.11.alpha1') {
   h.write(release, 24);
   payloads.forEach((p, i) => {
     const o = 96 + 104 * i;
-    h.write(['kernel.img', 'p1-gnd.dtb', 'rootfs.cpio.gz'][i], o);
+    h.write(['kernel.img', 'p1-gnd.dtb', 'rootfs.squashfs'][i], o);
     h.writeUInt32LE(p.length, o + 32); h.write(sha(p), o + 36);
   });
   h.writeUInt32LE(crc32(h), 508);

@@ -52,7 +52,7 @@ factory calibration and user settings.
 Source and assets
 -----------------
 Kernel and device tree: https://github.com/gehee/fpvOS
-Commit: 9fb3b6dd9826c1b2cecc84a4222a887a9441df59 (manifest.json source_commit), on main.
+Commit: ee0531f040cb3ada8be597b30dcfb0457fac5a67 (manifest.json source_commit), on next.
 Build: ./build.sh p1-gnd && ./build.sh p1-gnd recovery
 Files: output/p1-gnd/images/kernel-recovery.img (shipped here as kernel.img)
 and betafpv-p1-gnd.dtb
@@ -61,6 +61,12 @@ It embeds the independent fpvos-recovery root and the p1-gnd updater. Its
 command line is built in and forced: one CPU and clk_ignore_unused, as the P1
 Air recovery, with the ground units' mem=148M. The bootloader's own bootargs
 are not read.
+
+The updater in this recovery (fpvOS 215bf29 and later) installs only bundles
+whose root is rootfs.squashfs, which the unit mounts from flash; it refuses
+the older bundles with rootfs.cpio.gz. A unit already running an older fpvOS
+takes only those older bundles through its own updater: switch it back to
+stock from this page first, then prepare it here.
 
 browser-v1/manifest.json pins exact sizes, SHA-256 hashes, RAM destinations and
 supported bootloader fingerprints. The flasher pins the manifest hash too.

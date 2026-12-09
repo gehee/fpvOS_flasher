@@ -7,7 +7,9 @@ import { enterP1Bootloader, prepareP1Recovery, loadP1Recovery, P1_STOCK_USB, P1_
 
 export const parseP1Bundle = (bytes) => parseFpvosBundle(bytes, {
   board: 1345409867, boardName: 'BETAFPV P1 Air / P1_SKY', maxSize: 16777216,
-  names: ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'],
+  // fpvOS's backends/p1-air/profile.json: the root is the squashfs the unit
+  // mounts from flash (the bundle volume of the installed bank), since 215bf29
+  names: ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.squashfs'],
   limits: [6291456, 65536, 8388608],
 });
 
@@ -47,7 +49,7 @@ export const FPVOS_P1_AIR = defineDevice({
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, 1345409867), parse: parseP1Bundle,
       columns: ['Component', 'Size', 'Offset', 'Update flag'],
       checks: (p) => [['Bundle SHA-256', p.sha256 ?? ''], ['Operation', 'Install fpvOS']] },
-    notices: { flash: 'Keep external power connected throughout the update. Requires the P1 fpvOS updater or clean recovery; prepare supported stock firmware using the browser controls in the Device panel first. The device checks the supported standard P1_SKY NAND layout and installs on the bank that does not hold stock (whichever bank a stock update left it on), so a power cut still boots stock; factory calibration and user settings are preserved. Unsigned development firmware; keep a verified backup and recovery access.' },
+    notices: { flash: 'Keep external power connected throughout the update. Requires the P1 fpvOS updater or clean recovery; prepare supported stock firmware using the browser controls in the Device panel first. The device checks the supported standard P1_SKY NAND layout and installs on the bank that does not hold stock (whichever bank a stock update left it on), so a power cut still boots stock; factory calibration and user settings are preserved. A unit on fpvOS from before the root moved to flash (fpvOS 215bf29) refuses this bundle: switch it back to stock first, then prepare it again. Unsigned development firmware; keep a verified backup and recovery access.' },
   },
   transport: Object.freeze({ ...ASCENT_TRANSPORT, strictReplies: true,
     protocol: Object.freeze({ createSession: ASCENT_PROTOCOL.createSession, deviceMode: ASCENT_PROTOCOL.deviceMode }),

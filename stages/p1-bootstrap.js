@@ -2,9 +2,9 @@
 import { P1HidRecovery, P1_RAM_FILES, P1_GND_RAM_FILES, STEADYDIGITAL_RAM_FILES, p1Bootloader, sha256 } from '../transports/p1-hid.js';
 export { enterP1Bootloader, enterSteadyDigitalBootloader, P1_STOCK_USB, STEADYDIGITAL_STOCK_USB, P1_HID_FILTER, P1_STOCK_VERSIONS, P1_GND_STOCK_VERSIONS, P1_AUTO } from '../transports/p1-hid.js';
 export const P1_RECOVERY_BASE = new URL('../assets/p1-updater/browser-v1/', import.meta.url);
-export const P1_RECOVERY_MANIFEST_SHA256 = '8a867814f7045bdd1b0dcb5225ecaa37242737d1b5dd33d735923f6079f2d8af';
+export const P1_RECOVERY_MANIFEST_SHA256 = 'f4ae4fd24001e835b70102c6fb5dde95ab21ae597978074cc7fe42bc871bc1ee';
 export const P1_GND_RECOVERY_BASE = new URL('../assets/p1-gnd-updater/browser-v1/', import.meta.url);
-export const P1_GND_RECOVERY_MANIFEST_SHA256 = '9f72386649639e30f04d3f852ca6927ba699151a80ce163d1e26ef83ddfef5d5';
+export const P1_GND_RECOVERY_MANIFEST_SHA256 = '859f81890502beb8728d8b722769532313066f26870419b6bf560c5bb149bd2c';
 export const STEADYDIGITAL_RECOVERY_BASE = new URL('../assets/steadydigital-updater/browser-v1/', import.meta.url);
 export const STEADYDIGITAL_RECOVERY_MANIFEST_SHA256 = 'f5861b397fad63d70493bc1da4963a28759fe882b53c71cd01e6d7813ec1fcb3';
 async function fetchBytes(name, limit, fetcher, signal, base = P1_RECOVERY_BASE) {

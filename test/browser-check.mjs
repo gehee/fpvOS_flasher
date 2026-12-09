@@ -802,7 +802,7 @@ fwuHeader.writeUInt32LE(crc32(fwuHeader),508); fs.writeFileSync(fwu,Buffer.conca
 const p1Fwu = path.join(out, 'fpvos-p1-air.fwu');
 const p1Header = Buffer.from(fwuHeader);
 p1Header.writeUInt32LE(1345409867, 12);
-['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'].forEach((name, i) => {
+['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.squashfs'].forEach((name, i) => {
   const at = 96 + 104 * i; p1Header.fill(0, at, at + 32); p1Header.write(name, at);
 });
 p1Header.fill(0, 508); p1Header.writeUInt32LE(crc32(p1Header), 508);

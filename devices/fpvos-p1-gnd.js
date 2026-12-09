@@ -52,7 +52,9 @@ const contains = (bytes, text) => {
 export async function parseP1GndBundle(bytes) {
   const r = await parseFpvosBundle(bytes, {
     board: BOARD, boardName: 'BETAFPV P1 ground unit / P1_GND', maxSize: 25165824,
-    names: ['kernel.img', 'p1-gnd.dtb', 'rootfs.cpio.gz'],
+    // fpvOS's backends/p1-gnd/profile.json: the root is the squashfs the unit
+    // mounts from flash (the bundle volume of the installed bank), since 215bf29
+    names: ['kernel.img', 'p1-gnd.dtb', 'rootfs.squashfs'],
     limits: [6291456, 61440, 16777216],
   });
   const dtb = r.sections.find((s) => s.name === 'p1-gnd.dtb');
@@ -104,7 +106,7 @@ export const FPVOS_P1_GND = defineDevice({
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, BOARD), parse: parseP1GndBundle,
       columns: ['Component', 'Size', 'Offset', 'Update flag'],
       checks: (p) => [['Bundle SHA-256', p.sha256 ?? ''], ['Operation', 'Install fpvOS (on the bank not holding stock; stock kept)']] },
-    notices: { flash: 'Install the bundle for this unit: fpvos-vr04-hd for the VR04 HD FPV Goggles, fpvos-p1-hd-vrx for the P1 HD VRX (Standard or Nano), fpvos-vr04-hd-pro for the VR04 HD Pro FPV Goggles. A unit already on fpvOS refuses the bundle of another; a stock unit being prepared takes any of them, and a wrong one leaves it with no picture (switch back to stock from this page). A stock unit is prepared from this page first (Connect, then the two steps in the Device panel); an fpvOS or clean-recovery unit installs directly. Keep external power connected throughout. The install writes the bank that does not hold stock and keeps the stock bank selected while writing, so a power cut still boots stock; factory calibration, the environment, U-Boot and the stock bank are never written. Unsigned development firmware, not yet run on hardware; keep a verified backup and recovery access.' },
+    notices: { flash: 'Install the bundle for this unit: fpvos-vr04-hd for the VR04 HD FPV Goggles, fpvos-p1-hd-vrx for the P1 HD VRX (Standard or Nano), fpvos-vr04-hd-pro for the VR04 HD Pro FPV Goggles. A unit already on fpvOS refuses the bundle of another; a stock unit being prepared takes any of them, and a wrong one leaves it with no picture (switch back to stock from this page). A stock unit is prepared from this page first (Connect, then the two steps in the Device panel); an fpvOS or clean-recovery unit installs directly. Keep external power connected throughout. The install writes the bank that does not hold stock and keeps the stock bank selected while writing, so a power cut still boots stock; factory calibration, the environment, U-Boot and the stock bank are never written. A unit on fpvOS from before the root moved to flash (fpvOS 215bf29) refuses these bundles: switch it back to stock first, then prepare it again. Unsigned development firmware, not yet run on hardware; keep a verified backup and recovery access.' },
   },
   transport: Object.freeze({ ...ASCENT_TRANSPORT, strictReplies: true,
     protocol: Object.freeze({ createSession: ASCENT_PROTOCOL.createSession, deviceMode: ASCENT_PROTOCOL.deviceMode }),

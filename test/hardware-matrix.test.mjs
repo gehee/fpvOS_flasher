@@ -47,9 +47,9 @@ const FPVOS_SHARED_USB = { usbVendorId: 0x1d6b, usbProductId: 0x0104 };
 function bundle(board) {
   const names = { 485: ['kernel.img', 'ascent-gnd485.dtb', 'rootfs.cpio.uboot'],
     21316: ['kernel.img', 'skyzone-steadydigital.dtb', 'rootfs.squashfs'],
-    1345409867: ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.cpio.gz'],
+    1345409867: ['kernel.img', 'betafpv-p1-air.dtb', 'rootfs.squashfs'],
     1345405257: ['kernel.img', 'betafpv-p1-aio.dtb', 'rootfs.squashfs'],
-    1345406788: ['kernel.img', 'p1-gnd.dtb', 'rootfs.cpio.gz'] }[board];
+    1345406788: ['kernel.img', 'p1-gnd.dtb', 'rootfs.squashfs'] }[board];
   const payloads = [Buffer.from('kernel'), Buffer.from('dtb'), Buffer.from('root')];
   const h = Buffer.alloc(512);
   h.write('FPVOSUP1');
