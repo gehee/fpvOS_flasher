@@ -3,7 +3,7 @@
 // that names the OS and points at Linux/ChromeOS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserPrepareSupport, recoveryAppDownload, recoveryAppUrl, recoveryTerminalCommand, RECOVERY_APP_RELEASE } from '../prepare-support.js';
+import { browserPrepareSupport, recoveryAppDownload, recoveryAppUrl, recoveryTerminalCommand, RECOVERY_APP_RELEASE, RECOVERY_APP_FILES } from '../prepare-support.js';
 
 const UA = {
   linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
@@ -101,7 +101,8 @@ test('recoveryAppDownload is null where the browser path works or has no build',
 test('recoveryAppUrl builds a release asset URL from a file name: the latest, or the one this commit names', () => {
   assert.equal(
     recoveryAppUrl('fpvOS-Flasher-Companion-macOS.zip'),
-    RECOVERY_APP_RELEASE
+    RECOVERY_APP_FILES ? `${RECOVERY_APP_FILES}/fpvOS-Flasher-Companion-macOS.zip`
+    : RECOVERY_APP_RELEASE
       ? `https://github.com/gehee/fpvOS_flasher_companion/releases/download/${RECOVERY_APP_RELEASE}/fpvOS-Flasher-Companion-macOS.zip`
       : 'https://github.com/gehee/fpvOS_flasher_companion/releases/latest/download/fpvOS-Flasher-Companion-macOS.zip',
   );
@@ -109,6 +110,8 @@ test('recoveryAppUrl builds a release asset URL from a file name: the latest, or
   // Every offered download names a file the URL builder can resolve.
   for (const key of ['mac', 'windows']) {
     const dl = recoveryAppDownload(UA[key]);
-    assert.ok(recoveryAppUrl(dl.file).endsWith(`/download/${RECOVERY_APP_RELEASE ? `${RECOVERY_APP_RELEASE}/` : ''}${dl.file}`), key);
+    assert.ok(RECOVERY_APP_FILES ? recoveryAppUrl(dl.file) === `${RECOVERY_APP_FILES}/${dl.file}`
+      : recoveryAppUrl(dl.file).endsWith(`/download/${RECOVERY_APP_RELEASE ? `${RECOVERY_APP_RELEASE}/` : ''}${dl.file}`), key);
   }
+  if (RECOVERY_APP_FILES) assert.match(RECOVERY_APP_FILES, /^https:\/\/gist\.githubusercontent\.com\/gehee\/[0-9a-f]+\/raw\/[0-9a-f]{40}$/);
 });

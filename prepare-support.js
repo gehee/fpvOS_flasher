@@ -36,16 +36,22 @@ export function browserPrepareSupport(userAgent = '') {
 // that needs an app the latest one is not (the preview page's app, a
 // prerelease that never becomes latest, reads /preview/'s catalog and hands
 // the unit back there). Back to null before this commit becomes `live`.
-export const RECOVERY_APP_RELEASE = null;
+export const RECOVERY_APP_RELEASE = 'flasher-companion-v0.1.13-preview1';
+// Where that release's two zips are when they are not a GitHub release's
+// assets: a developer build in a gist, at a fixed revision (null: the release).
+export const RECOVERY_APP_FILES =
+  'https://gist.githubusercontent.com/gehee/361e04bf6094295b1f9e8cbc9207dfae/raw/bf70bce32f10654f9addee3d07e025c49784cca7';
 // Served from localhost (e.g. local testing over an SSH tunnel), take the apps
 // from ./recovery-app/ beside the page instead, so the download works without a
 // published release.
 const RECOVERY_APP_BASE =
   (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname))
     ? 'recovery-app'
-    : RECOVERY_APP_RELEASE
-      ? `https://github.com/gehee/fpvOS_flasher_companion/releases/download/${RECOVERY_APP_RELEASE}`
-      : 'https://github.com/gehee/fpvOS_flasher_companion/releases/latest/download';
+    : RECOVERY_APP_FILES
+      ? RECOVERY_APP_FILES
+      : RECOVERY_APP_RELEASE
+        ? `https://github.com/gehee/fpvOS_flasher_companion/releases/download/${RECOVERY_APP_RELEASE}`
+        : 'https://github.com/gehee/fpvOS_flasher_companion/releases/latest/download';
 
 export function recoveryAppUrl(file) {
   return `${RECOVERY_APP_BASE}/${file}`;
