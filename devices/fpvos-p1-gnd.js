@@ -26,6 +26,7 @@
 // Not run on hardware.
 import { ASCENT_TRANSPORT, ASCENT_PROTOCOL, deviceModeOf } from '../transports/ascent.js';
 import { defineDevice, fpvosVersion } from './common.js';
+import { p1RootIssues } from './p1-root.js';
 import { FPVOS_PREPARE, FPVOS_TRANSFER, FPVOS_INSTALL, FPVOS_REBOOT_VERIFY } from '../stages/fpvos.js';
 import { SEND_LOCATION } from '../stages/location.js';
 import { parseFpvosBundle, bundleForBoard } from './fpvos-bundle.js';
@@ -102,6 +103,8 @@ export const FPVOS_P1_GND = defineDevice({
         ask: `Prepare this unit in the browser and install fpvOS? For the VR04 HD FPV Goggles, the VR04 HD Pro FPV Goggles and the P1 HD VRX (Standard or Nano) on ${STOCK}, kept on external power throughout. `
           + 'The bundle picked afterwards names the unit. Nothing is written to flash yet; the bootloader is checked first.',
         restart: '1. Restart stock P1', load: '2. Load P1 recovery', serialName: 'P1 ground unit' }) }),
+    // a unit on fpvOS from before the root moved to flash: its recovery refuses these bundles
+    installIssues: p1RootIssues,
     identity: { matches: matchesFpvosP1Gnd, normalMatches: (a, b) => matchesFpvosP1Gnd(a) && matchesFpvosP1Gnd(b) },
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, BOARD), parse: parseP1GndBundle,
       columns: ['Component', 'Size', 'Offset', 'Update flag'],

@@ -119,7 +119,8 @@
         if (Date.now() < readyAt) return;
         if (this.custom) return this.send(f, this.struct(300, (i32, str) => {
           // ?p1Version=V&p1Temp=C: a P1 updater that reports its image's version and SoC temperature
-          i32(0, 1 << 20); str(4, type === 'p1' && params.get('p1Version') || 'development'); str(36, 'fpvOS updater');
+          // (by default a build with the root on flash: fpvOS refuses the others' bundles)
+          i32(0, 1 << 20); str(4, type === 'p1' && params.get('p1Version') || (type === 'p1' || type === 'p1gnd' ? '2026.11.beta1+gee0531f0' : 'development')); str(36, 'fpvOS updater');
           if (type === 'p1' && params.get('p1Temp')) i32(100, Number(params.get('p1Temp')));
           str(104, /^[a-f0-9]{64}$/.test(firmware) ? firmware : 'fpvOS unsigned development updates');
           str(168, type === 'p1' ? 'fpvos-p1-air' : type === 'p1gnd' ? 'fpvos-p1-gnd' : type === 'vrxpro' ? 'fpvos-ascent-vrx-pro' : 'fpvos-ar9311'); str(200, type === 'p1' ? 'P1_SKY' : type === 'p1gnd' ? 'P1_GND' : type === 'vrxpro' ? 'ASCENT_VRX_PRO' : 'Gnd485'); str(236, { clean: 'clean RAM mode', bridge: 'bridge mode' }[this.mode] ?? 'normal mode');

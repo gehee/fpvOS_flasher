@@ -756,9 +756,12 @@ const STALE = 'This page was updated since you opened it, and the files this ste
 const pageWasUpdated = (e) => /HTTP 404\b/.test(e?.message ?? '');
 
 // Problems from the image and the unit together: [{level, text}]
+// ?dev: the Developer tools, and installs the page would refuse from the unit's version
+function developerPage() { return new URLSearchParams(location.search).has('dev'); }
+
 function selection() {
   return state.operation?.plan ?? evaluateSelection({ info: state.info, profile: state.profile, image: state.image,
-    unlockOverride: state.unlockOverride });
+    unlockOverride: state.unlockOverride, developer: developerPage() });
 }
 
 // ------------------------------------------------------------------ flash --
@@ -797,7 +800,7 @@ async function flash() {
   try {
     const after = await flashFirmware(session, profile, img, {
       info, usbInfo: state.link.port.getInfo(),
-      unlock,
+      unlock, developer: developerPage(),
       progress, log, signal: abort.signal,
     });
     const secs = Math.round((Date.now() - t0) / 1000);
@@ -1051,7 +1054,7 @@ function render() {
   $('device').hidden = !state.link;
   $('connect').disabled = !supported || state.busy || state.connecting;
   $('disconnect').disabled = state.busy || state.connecting;
-  $('developer').hidden = !new URLSearchParams(location.search).has('dev');
+  $('developer').hidden = !developerPage();
   if (state.link) state.notice = null;
   $('start-note').hidden = !state.notice;
   $('start-note').textContent = state.notice ?? '';
