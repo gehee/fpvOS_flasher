@@ -7,7 +7,8 @@ import { profileForDevice, getProfile } from '../devices/index.js';
 import { CMD, crc32, Session, encodeFrame, TimeoutError } from '../transports/ascent.js';
 import { storedZip } from './fixtures.mjs';
 import { FPVOS_P1_AIR, parseP1Bundle } from '../devices/fpvos-p1-air.js';
-import { parseP1GndBundle } from '../devices/fpvos-p1-gnd.js';
+import { parseP1GndBundle, FPVOS_P1_GND } from '../devices/fpvos-p1-gnd.js';
+import { fpvosCommit, p1RootIssues } from '../devices/p1-root.js';
 import { FPVOS_P1_AIO, parseP1AioBundle } from '../devices/fpvos-p1-aio.js';
 import { WebSerialLink } from '../transports/web-serial.js';
 import { FPVOS_REBOOT_VERIFY } from '../stages/fpvos.js';
@@ -35,7 +36,7 @@ function bundle(kind = 0, board = 485) {
 function fixHeader(b) { b.fill(0, 508, 512); b.writeUInt32LE(crc32(b.subarray(0, 512)), 508); return b; }
 const info = { name: 'fpvOS updater', hardware: 'Gnd485', serial: 'fpvos-ar9311', status: 0, maxChunk: 1024,
   firmware: 'fpvOS unsigned development updates', detail: 'clean RAM mode' };
-const p1Info = { ...info, hardware: 'P1_SKY', serial: 'fpvos-p1-air' };
+const p1Info = { ...info, hardware: 'P1_SKY', serial: 'fpvos-p1-air', sdk: '2026.11.beta1+gee0531f0' };
 const aioInfo = { ...info, hardware: 'P1_AIO', serial: 'fpvos-p1-aio' };
 
 test('P1 board contents select its profile regardless of filename, with shared USB IDs', async () => {
@@ -80,6 +81,47 @@ test('P1 installs once and verifies postboot hash; a VRX recovery identity never
     assert.equal(session.calls.filter((c) => c === CMD.FILE_START).length, opts.cleanInfo ? 0 : 1);
     assert.equal(session.calls.filter((c) => c === CMD.FILE_END).length, opts.cleanInfo ? 0 : 1);
   }
+});
+
+test('fpvOS versions name their commit', () => {
+  assert.equal(fpvosCommit('2026.11.beta1+gee0531f0'), 'ee0531f0');
+  assert.equal(fpvosCommit('2026.11.beta1+g70b18057-hudexpo'), '70b18057');
+  assert.equal(fpvosCommit('2026.11-3-g215bf29'), '215bf29');
+  assert.equal(fpvosCommit('2026.11-3-g215bf29-dirty'), '215bf29');
+  for (const sdk of ['development', '', undefined, '2026.11.beta1', 'gee0531f0']) assert.equal(fpvosCommit(sdk), null);
+  assert.deepEqual(p1RootIssues({ sdk: '2026.11.beta1+g215bf295' }), []);
+  assert.deepEqual(p1RootIssues({ sdk: '2026.11.beta1+g8f40bc87-dirty' }), []);
+});
+
+test('a P1 on fpvOS from before the root moved to flash is stopped before anything is sent, unless ?dev', async () => {
+  const air = await prepareFirmware(new File([bundle(0, 1345409867)], 'p1.fwu'));
+  const g = bundle(0, 1345406788); g.fill(0, 200, 232); g.write('p1-gnd.dtb', 200);
+  const gnd = await prepareFirmware(new File([fixHeader(g)], 'gnd.fwu'));
+  assert.deepEqual(gnd.parsed.errors, []);
+  const gndInfo = { ...info, hardware: 'P1_GND', serial: 'fpvos-p1-gnd', firmware: '5'.repeat(64), detail: 'normal mode' };
+  for (const [profile, image, unit] of [[FPVOS_P1_AIR, air, p1Info], [FPVOS_P1_GND, gnd, gndInfo]]) {
+    assert.equal(evaluateSelection({ info: { ...unit, sdk: '2026.11.beta1+gee0531f0' }, profile, image }).canFlash, true);
+    // the bench unit of 2026-12-09: a build from before 215bf29, its recovery from 255c30b
+    for (const sdk of ['2026.11.beta1+g70b18057-hudexpo', '2026.11.beta1+g255c30bf', 'development', undefined]) {
+      const old = { ...unit, sdk };
+      const plan = evaluateSelection({ info: old, profile, image });
+      assert.equal(plan.canFlash, false);
+      assert.match(plan.issues.find((i) => i.level === 'error').text, /215bf29.*Switch to stock/);
+      const dev = evaluateSelection({ info: old, profile, image, developer: true });
+      assert.equal(dev.canFlash, true);
+      assert.ok(dev.issues.some((i) => i.level === 'warn' && /215bf29/.test(i.text)));
+    }
+  }
+  // the unit's own recovery, after the clean restart, is what installs: an old one stops the flash there
+  const old = { sdk: '2026.11.beta1+g255c30bf' };
+  let session = fakeSession(air, { unitInfo: p1Info, cleanInfo: old });
+  await assert.rejects(flashFirmware(session, FPVOS_P1_AIR, air, { info: p1Info }), /215bf29/);
+  assert.equal(session.calls.filter((c) => c === CMD.FILE_START).length, 0);
+  session = fakeSession(air, { unitInfo: p1Info, cleanInfo: old });
+  await assert.rejects(flashFirmware(session, FPVOS_P1_AIR, air, { info: { ...p1Info, ...old } }), /validated image/);
+  assert.equal(session.calls.length, 0);
+  session = fakeSession(air, { unitInfo: { ...p1Info, ...old } });
+  assert.equal((await flashFirmware(session, FPVOS_P1_AIR, air, { info: { ...p1Info, ...old }, developer: true })).firmware, air.parsed.sha256);
 });
 
 test('shared USB reconnect rejects the other board before allowing further commands', async () => {

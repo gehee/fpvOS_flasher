@@ -60,7 +60,7 @@ export function installResult({ model, release, secs, now, answers = () => true 
   return { ok: true, text: `Installed in ${secs} s. Your ${model} is restarting: ${tells ? `reconnect it to check that it runs fpvOS ${release}` : 'the goggle\'s INFO tab will say which firmware it runs'}.` };
 }
 
-export function evaluateSelection({ info = null, profile = null, image = null, selectedProfile = null, unlockOverride = null } = {}) {
+export function evaluateSelection({ info = null, profile = null, image = null, selectedProfile = null, unlockOverride = null, developer = false } = {}) {
   const parsed = image?.parsed;
   const issues = [];
   if (image?.error) issues.push({ level: 'error', text: image.error });
@@ -78,6 +78,8 @@ export function evaluateSelection({ info = null, profile = null, image = null, s
       : { level: 'error', text: 'The bundled bootstrap requires a healthy normal-mode standard VRX on stock 17.5.3, 17.5.8 or 18.21.10.' });
   }
   if (target && parsed?.profileId && target.meta.id !== parsed.profileId && !(bootstrapRequested && target === profile)) issues.push({ level: 'error', text: `This image is for ${getProfile(parsed.profileId).meta.name}, not ${target.meta.name}.` });
+  // what the connected unit's own firmware cannot install (a P1 on fpvOS from before the root moved to flash)
+  if (info && profile?.meta.installIssues && parsed?.profileId === profile.meta.id) issues.push(...profile.meta.installIssues(info, { developer }));
   const have = info && profile ? profile.meta.deviceVersion(info) : null;
   const matching = !!profile && (parsed?.profileId === profile.meta.id || bootstrapSelected) && !parsed.errors.length;
   const comparison = matching && have && parsed.version ? compareVersions(parsed.version, have) : null;
@@ -96,7 +98,7 @@ export function evaluateSelection({ info = null, profile = null, image = null, s
 
 export async function flashFirmware(session, profile, image, { info, usbInfo, unlock = false,
   progress = () => {}, log = () => {}, signal, ...options } = {}) {
-  const plan = evaluateSelection({ info, profile, image, unlockOverride: unlock });
+  const plan = evaluateSelection({ info, profile, image, unlockOverride: unlock, developer: !!options.developer });
   if (!plan.canFlash || profileForDevice(info, usbInfo)?.meta !== profile?.meta) throw new Error('A validated image and matching connected hardware profile are required.');
   if (unlock && !plan.unlockAvailable) throw new Error('Preflash unlock is not supported for this connected hardware/firmware.');
   profile = plan.executionProfile;

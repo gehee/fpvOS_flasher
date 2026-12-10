@@ -36,6 +36,9 @@ export async function FPVOS_PREPARE(ctx) {
   const detail = await control(ctx, CMD.REBOOT, rebootPayload('clean'));
   const info = detail.startsWith('rebooting into ') ? await reconnect(ctx) : await ctx.session.deviceInfo();
   if (!ctx.profile.meta.identity.matches(info) || info.detail !== 'clean RAM mode') throw new Error('fpvOS clean recovery identity was not verified.');
+  // the recovery that installs: a P1's from before the root moved to flash refuses the bundle
+  const refused = ctx.profile.meta.installIssues?.(info, { developer: !!ctx.options.developer }).find((i) => i.level === 'error');
+  if (refused) throw new Error(refused.text);
   ctx.runtime.updateInfo = info;
   ctx.runtime.updateVerified = true;
   if (!Number.isInteger(info.maxChunk) || info.maxChunk < 1) throw new Error('Invalid recovery transfer chunk limit.');

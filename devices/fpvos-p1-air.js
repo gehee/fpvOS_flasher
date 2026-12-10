@@ -1,6 +1,7 @@
 // P1 source firmware, independent recovery and browser-only stock preparation.
 import { ASCENT_TRANSPORT, ASCENT_PROTOCOL, deviceModeOf } from '../transports/ascent.js';
 import { defineDevice, fpvosVersion } from './common.js';
+import { p1RootIssues } from './p1-root.js';
 import { FPVOS_PREPARE, FPVOS_TRANSFER, FPVOS_INSTALL, FPVOS_REBOOT_VERIFY } from '../stages/fpvos.js';
 import { parseFpvosBundle, bundleForBoard } from './fpvos-bundle.js';
 import { enterP1Bootloader, prepareP1Recovery, loadP1Recovery, P1_STOCK_USB, P1_HID_FILTER, P1_STOCK_VERSIONS, P1_AUTO } from '../stages/p1-bootstrap.js';
@@ -45,6 +46,8 @@ export const FPVOS_P1_AIR = defineDevice({
         confirm: 'This is a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2 (the page detects which). A P1 AIO is its own choice.',
         ask: 'Prepare this unit in the browser and install fpvOS? Supported: a standard P1 Air on stock firmware 1.0.44, 2.0.5, 2.0.6 or 2.1.2, kept on external power throughout; the page detects which from its bootloader. Not for a P1 AIO, which is its own choice. Nothing is written to flash yet; the bootloader is checked first.',
         restart: '1. Restart stock P1', load: '2. Load P1 recovery', serialName: 'P1 Air' }) }),
+    // a unit on fpvOS from before the root moved to flash: its recovery refuses these bundles
+    installIssues: p1RootIssues,
     identity: { matches: matchesFpvosP1Air, normalMatches: (a, b) => matchesFpvosP1Air(a) && matchesFpvosP1Air(b) },
     image: { pattern: /\.fwu$/i, detect: (b) => bundleForBoard(b, 1345409867), parse: parseP1Bundle,
       columns: ['Component', 'Size', 'Offset', 'Update flag'],

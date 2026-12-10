@@ -456,7 +456,7 @@ async function p1OnFpvos() {
   const fail = [];
   const rows = "Object.fromEntries([...document.querySelectorAll('#unit-info dt')].map(d => [d.textContent, d.nextElementSibling.textContent]))";
   // an updater from before: no version, no temperature
-  await connectedPage('?device=p1');
+  await connectedPage('?device=p1&p1Version=development');
   let info = await js(rows);
   if (info.Firmware !== 'fpvOS' || 'CPU temperature' in info) fail.push(`older P1 updater rows: ${JSON.stringify(info)}`);
   const hash = 'ab'.repeat(32);
