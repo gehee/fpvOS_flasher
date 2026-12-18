@@ -68,6 +68,12 @@ async function steadyDigitalStockDetection() {
   if (!await js("document.querySelector('#unit-info').hidden")) fail.push('stock SteadyDigital auto-connected as a device');
   if (!await js("document.querySelector('#p1-preparation').hidden")) fail.push('preparation shown before a stock SteadyDigital was found');
   await js("document.querySelector('#connect').click()");
+  // the stock Sirius port belongs to the SteadyDigital and the Draco alike: the user says which
+  await until("document.querySelector('#unit-choice').open", 3000, 'which stock Sirius unit');
+  const offered = String(await js("[...document.querySelectorAll('#unit-choice-options button')].map((b) => b.textContent).join('|')"));
+  if (offered !== 'HGLRC Draco|Skyzone SteadyDigital') fail.push(`wrong stock Sirius choices: ${offered}`);
+  if (await js("Array.isArray(window.__fake.p1RebootRaw)")) fail.push('a reboot was sent before the unit was chosen');
+  await js("[...document.querySelectorAll('#unit-choice-options button')].find((b) => b.textContent === 'Skyzone SteadyDigital').click()");
   await until("document.querySelector('#ask').open", 3000, 'stock SteadyDigital prepare confirm');
   if (!await js("/Skyzone SteadyDigital/.test(document.querySelector('#ask-title')?.textContent ?? document.querySelector('#ask').textContent) && !/P1/.test(document.querySelector('#ask').textContent)")) fail.push('confirm names the wrong board');
   await js("document.querySelector('#ask-ok').click()");
@@ -92,6 +98,8 @@ async function preparationBlockedOffLinux(linuxUA) {
       await cdp('Page.navigate', { url: `${base}?device=sdstock` });
       await until("document.readyState === 'complete' && !document.querySelector('#connect').hidden", 10000, `stock page (${os} UA)`);
       await js("document.querySelector('#connect').click()");
+      await until("document.querySelector('#unit-choice').open", 3000, `which stock Sirius unit (${os})`);
+      await js("[...document.querySelectorAll('#unit-choice-options button')].find((b) => b.textContent === 'Skyzone SteadyDigital').click()");
       await until("!document.querySelector('#recovery-app').hidden && document.querySelector('#recovery-app').open", 3000, `recovery app panel (${os})`);
       if (!await js(`document.querySelector('#recovery-os').textContent === ${JSON.stringify(os)}`)) fail.push(`${os}: the panel does not name ${os}`);
       if (os === 'macOS') {

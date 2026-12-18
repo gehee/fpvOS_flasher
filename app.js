@@ -419,6 +419,9 @@ async function prepareStock(loadRecovery, presetPort = null) {
       state.prepAssets = null;
       state.p1Stage = 'done';
       progress(`Recovery boot requested. Wait for USB to reconnect, then click Connect above and select the ${ui.serialName} serial port. Choose your ${ui.name} .fwu file and click Flash.`);
+      // The unit re-enumerates on its own once recovery runs; say where to go
+      // next where it is looked for, not only in the panel's status line.
+      state.notice = 'The unit is starting its recovery. Press Connect again in a few seconds and select its serial port to install fpvOS.';
       log(`${ui.name} recovery loaded through WebHID; connect its new serial port to install firmware.`);
     } else {
       const port = presetPort ?? await navigator.serial.requestPort({ filters: [preparation.serialFilter] });

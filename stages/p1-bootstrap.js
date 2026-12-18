@@ -1,20 +1,22 @@
 // Fetch and verify all recovery assets before any bootloader RAM modification.
-import { P1HidRecovery, P1_RAM_FILES, P1_GND_RAM_FILES, STEADYDIGITAL_RAM_FILES, p1Bootloader, sha256 } from '../transports/p1-hid.js';
-export { enterP1Bootloader, enterSteadyDigitalBootloader, P1_STOCK_USB, STEADYDIGITAL_STOCK_USB, P1_HID_FILTER, P1_STOCK_VERSIONS, P1_GND_STOCK_VERSIONS, P1_AUTO } from '../transports/p1-hid.js';
+import { P1HidRecovery, P1_RAM_FILES, P1_GND_RAM_FILES, STEADYDIGITAL_RAM_FILES, DRACO_RAM_FILES, p1Bootloader, sha256 } from '../transports/p1-hid.js';
+export { enterP1Bootloader, enterSteadyDigitalBootloader, enterDracoBootloader, P1_STOCK_USB, STEADYDIGITAL_STOCK_USB, DRACO_STOCK_USB, P1_HID_FILTER, P1_STOCK_VERSIONS, P1_GND_STOCK_VERSIONS, P1_AUTO } from '../transports/p1-hid.js';
 export const P1_RECOVERY_BASE = new URL('../assets/p1-updater/browser-v1/', import.meta.url);
 export const P1_RECOVERY_MANIFEST_SHA256 = '0e67849fc275e1a341a104eb662e881c2b70b235976c9b9ebee051fa75220e5b';
 export const P1_GND_RECOVERY_BASE = new URL('../assets/p1-gnd-updater/browser-v1/', import.meta.url);
 export const P1_GND_RECOVERY_MANIFEST_SHA256 = '9f72386649639e30f04d3f852ca6927ba699151a80ce163d1e26ef83ddfef5d5';
 export const STEADYDIGITAL_RECOVERY_BASE = new URL('../assets/steadydigital-updater/browser-v1/', import.meta.url);
 export const STEADYDIGITAL_RECOVERY_MANIFEST_SHA256 = '6b8f2b1e2ef8bf5603db10e0767177ce2c9daf93a45215ad8829bc04804f46f3';
-async function fetchBytes(name, limit, fetcher, signal, base = P1_RECOVERY_BASE) {
+export const DRACO_RECOVERY_BASE = new URL('../assets/fpvos-draco-updater/browser-v1/', import.meta.url);
+export const DRACO_RECOVERY_MANIFEST_SHA256 = 'c05fea8ca47ec7002b43bf97722b2988af420f608b6724e91b9fbdf05ba3c5f3';
+async function fetchBytes(name, limit, fetcher, signal, base = P1_RECOVERY_BASE, label = 'P1') {
   const response = await fetcher(new URL(name, base), { signal, cache: 'no-store' });
-  if (!response.ok) throw new Error(`Cannot load P1 recovery ${name}: HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(`Cannot load ${label} recovery ${name}: HTTP ${response.status}.`);
   const reader = response.body.getReader(), parts = []; let size = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read(); if (done) break;
-      size += value.length; if (size > limit) throw new Error(`P1 recovery ${name} exceeds its size limit.`);
+      size += value.length; if (size > limit) throw new Error(`${label} recovery ${name} exceeds its size limit.`);
       parts.push(value);
     }
   } finally { await reader.cancel(); reader.releaseLock(); }
@@ -24,7 +26,7 @@ async function fetchBytes(name, limit, fetcher, signal, base = P1_RECOVERY_BASE)
 }
 // Fetch and verify one board's recovery set before any bootloader RAM is touched.
 async function loadRecovery({ label, base, manifestSha256, boardId, ramFiles, fetcher, signal }) {
-  const raw = await fetchBytes('manifest.json', 8192, fetcher, signal, base);
+  const raw = await fetchBytes('manifest.json', 8192, fetcher, signal, base, label);
   if (await sha256(raw) !== manifestSha256) throw new Error(`${label} recovery manifest SHA-256 mismatch.`);
   const manifest = JSON.parse(new TextDecoder().decode(raw));
   if (manifest.format !== 1 || manifest.board_id !== boardId || manifest.version !== 'browser-v1') throw new Error(`Unsupported ${label} recovery manifest.`);
@@ -32,7 +34,7 @@ async function loadRecovery({ label, base, manifestSha256, boardId, ramFiles, fe
   for (const [name, [address, limit]] of Object.entries(ramFiles)) {
     const entry = manifest.files[name];
     if (!Number.isInteger(entry?.size) || entry.size < 1 || entry.size > limit || entry.address !== address || !/^[a-f0-9]{64}$/.test(entry.sha256)) throw new Error(`Invalid ${label} recovery asset metadata.`);
-    const bytes = await fetchBytes(name, entry.size, fetcher, signal, base);
+    const bytes = await fetchBytes(name, entry.size, fetcher, signal, base, label);
     if (bytes.length !== entry.size || await sha256(bytes) !== entry.sha256) throw new Error(`${label} recovery ${name} size/SHA-256 mismatch.`);
     files.push({ name, bytes });
   }
@@ -45,30 +47,35 @@ export const loadP1GndRecovery = ({ fetcher = globalThis.fetch, signal } = {}) =
   manifestSha256: P1_GND_RECOVERY_MANIFEST_SHA256, boardId: 1345406788, ramFiles: P1_GND_RAM_FILES, fetcher, signal });
 export const loadSteadyDigitalRecovery = ({ fetcher = globalThis.fetch, signal } = {}) => loadRecovery({ label: 'SteadyDigital', base: STEADYDIGITAL_RECOVERY_BASE,
   manifestSha256: STEADYDIGITAL_RECOVERY_MANIFEST_SHA256, boardId: 21316, ramFiles: STEADYDIGITAL_RAM_FILES, fetcher, signal });
+export const loadDracoRecovery = ({ fetcher = globalThis.fetch, signal } = {}) => loadRecovery({ label: 'Draco', base: DRACO_RECOVERY_BASE,
+  manifestSha256: DRACO_RECOVERY_MANIFEST_SHA256, boardId: 1146241871, ramFiles: DRACO_RAM_FILES, fetcher, signal });
 export const prepareP1Recovery = (device, options = {}) => prepareP1(device, options, P1_RAM_FILES, loadP1Recovery);
 // The same bootloaders and steps as the P1 Air, with the ground recovery set.
 export const prepareP1GndRecovery = (device, options = {}) => prepareP1(device, options, P1_GND_RAM_FILES, loadP1GndRecovery);
-async function prepareP1(device, { stockVersion, signal, fetcher, assets: preloaded, progress = () => {}, log = () => {}, readTimeout, commandPause }, ramFiles, load) {
+async function prepareP1(device, { stockVersion, signal, fetcher, assets: preloaded, progress = () => {}, log = () => {}, readTimeout, commandPause }, ramFiles, load, label = 'P1') {
   // 'auto' (P1_AUTO): the bootloader is found by probing, v1 first.
   const { candidates } = p1Bootloader(stockVersion);
-  progress('Downloading and checking P1 recovery…');
+  progress(`Downloading and checking ${label} recovery…`);
   const assets = preloaded ?? await load({ fetcher, signal });
-  const link = new P1HidRecovery(device, { stockVersion, ramFiles, signal, log, ...(readTimeout && { readTimeout }), ...(commandPause != null && { commandPause }),
-    progress: ({ bytes, total }) => progress(`Loading P1 recovery: ${Math.round(bytes * 100 / total)}%`) });
+  const link = new P1HidRecovery(device, { stockVersion, ramFiles, label, signal, log, ...(readTimeout && { readTimeout }), ...(commandPause != null && { commandPause }),
+    progress: ({ bytes, total }) => progress(`Loading ${label} recovery: ${Math.round(bytes * 100 / total)}%`) });
   try {
-    await link.open(); progress('Checking the P1 bootloader…');
+    await link.open(); progress(`Checking the ${label} bootloader…`);
     await link.identify(Object.fromEntries(candidates.map((id) => [id, assets.manifest.bootloaders[id].fingerprints])));
     for (const { name, bytes } of assets.files) { progress(`Loading ${name} into RAM…`); await link.upload(name, bytes); }
-    progress('Starting P1 recovery…'); await link.boot();
+    progress(`Starting ${label} recovery…`); await link.boot();
   } catch (e) { log(link.diagnostics(), 'warn'); throw e; } finally { await link.close(); }
 }
+// The Draco GND: the same v2 bootloader and steps as the P1 (16-byte reads,
+// 15-byte write frames, crc32-verified uploads), with its own recovery set.
+export const prepareDracoRecovery = (device, options = {}) => prepareP1(device, options, DRACO_RAM_FILES, loadDracoRecovery, 'Draco');
 // SteadyDigital: same v2 bootloader, but it reads and commits 8 data bytes per
 // frame and truncates commands over 16 characters, so the images are written
 // directly (bootm checks the uImage CRCs) and booted with short `set` commands.
 export async function prepareSteadyDigitalRecovery(device, { signal, fetcher, assets: preloaded, progress = () => {}, log = () => {}, readTimeout } = {}) {
   progress('Downloading and checking SteadyDigital recovery…');
   const assets = preloaded ?? await loadSteadyDigitalRecovery({ fetcher, signal });
-  const link = new P1HidRecovery(device, { stockVersion: '2.1.2', ramFiles: STEADYDIGITAL_RAM_FILES, readChunk: 8, writeChunk: 8, signal, log, ...(readTimeout && { readTimeout }),
+  const link = new P1HidRecovery(device, { stockVersion: '2.1.2', ramFiles: STEADYDIGITAL_RAM_FILES, readChunk: 8, writeChunk: 8, label: 'SteadyDigital', signal, log, ...(readTimeout && { readTimeout }),
     progress: ({ bytes, total }) => progress(`Loading SteadyDigital recovery: ${Math.round(bytes * 100 / total)}%`) });
   const command = async (text) => { await link.send(6, new TextEncoder().encode(text)); await new Promise((r) => setTimeout(r, 200)); };
   try {

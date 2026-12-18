@@ -4,6 +4,13 @@ export const P1_STOCK_USB = Object.freeze({ usbVendorId: 0x1d6b, usbProductId: 0
 // Skyzone SteadyDigital stock Sirius serial (vs the P1's 0x0101); same Artosyn
 // bootloader HID (P1_HID_FILTER) and v2 layout after the reboot packet.
 export const STEADYDIGITAL_STOCK_USB = Object.freeze({ usbVendorId: 0x1d6b, usbProductId: 0x0210 });
+// HGLRC Draco GND stock Sirius serial: the same Artosyn composite gadget as
+// the SteadyDigital's (1d6b:0210), the same reboot packet and the same v2
+// bootloader layout - its U-Boot answers the 16-byte reads and 15-byte write
+// frames of the standard v2 loader (verified on hardware, 2026-12-14: magic,
+// dispatch table, callback arming and the crc32 command), with its own
+// fingerprint hashes in its recovery manifest.
+export const DRACO_STOCK_USB = Object.freeze({ usbVendorId: 0x1d6b, usbProductId: 0x0210 });
 export const P1_HID_FILTER = Object.freeze({ vendorId: 0x1d6b, productId: 0x0100, usagePage: 0xff00, usage: 1 });
 const MAGIC = Uint8Array.of(4, 85, 255, 170, 65, 82, 84, 79);
 // writeChunk: data bytes per write frame. shortCommands: U-Boot commands of at
@@ -75,9 +82,13 @@ export const P1_GND_RAM_FILES = Object.freeze({ 'kernel.img': [0x24400000, 62914
 // Same RAM destinations; only the DTB file name differs for the SteadyDigital.
 export const STEADYDIGITAL_RAM_FILES = Object.freeze({ 'kernel.img': [0x24400000, 6291456],
   'skyzone-steadydigital.dtb': [0x22080000, 65536], 'recovery-initrd.img': [0x26000000, 65536] });
+// The Draco GND: same RAM destinations and v2 layout, only the DTB file name
+// differs; its recovery manifest carries its own bootloader fingerprint hashes.
+export const DRACO_RAM_FILES = Object.freeze({ 'kernel.img': [0x24400000, 6291456],
+  'hglrc-draco.dtb': [0x22080000, 65536], 'recovery-initrd.img': [0x26000000, 65536] });
 const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 export const sha256 = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((n) => n.toString(16).padStart(2, '0')).join('');
-function cancelled(signal) { if (signal?.aborted) throw new Error('Preparation cancelled. Power-cycle the P1 before reconnecting.'); }
+function cancelled(signal, label = 'P1') { if (signal?.aborted) throw new Error(`Preparation cancelled. Power-cycle the ${label} before reconnecting.`); }
 function deadline(promise, ms, message) {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
@@ -89,10 +100,10 @@ export async function enterStockBootloader(port, usb, label, { signal } = {}) {
   if (info.usbVendorId !== usb.usbVendorId || info.usbProductId !== usb.usbProductId) throw new Error(`Select the stock ${label} Sirius serial port.`);
   let writer;
   try {
-    cancelled(signal);
+    cancelled(signal, label);
     await port.open({ baudRate: 115200 });
     writer = port.writable.getWriter();
-    cancelled(signal);
+    cancelled(signal, label);
     await deadline(writer.write(Uint8Array.of(0xaa, 5, 0, 0x1d, 0, 0, 0xcc, 0xeb, 0xaa)), 5000, `Stock ${label} did not accept the reboot command.`);
   } finally {
     writer?.releaseLock();
@@ -101,6 +112,7 @@ export async function enterStockBootloader(port, usb, label, { signal } = {}) {
 }
 export const enterP1Bootloader = (port, options) => enterStockBootloader(port, P1_STOCK_USB, 'P1', options);
 export const enterSteadyDigitalBootloader = (port, options) => enterStockBootloader(port, STEADYDIGITAL_STOCK_USB, 'SteadyDigital', options);
+export const enterDracoBootloader = (port, options) => enterStockBootloader(port, DRACO_STOCK_USB, 'Draco', options);
 export function p1Frame(kind, body, first = 4) {
   if (![4, 5, 6].includes(kind) || body.length > 960) throw new Error('Invalid P1 RAM command.');
   const p = new Uint8Array(48 + body.length), v = new DataView(p.buffer);
@@ -114,11 +126,11 @@ function setup(tag, count, address) {
   p.set(new TextEncoder().encode(tag)); v.setUint32(4, count, true); v.setBigUint64(8, BigInt(address), true); return p;
 }
 export class P1HidRecovery {
-  constructor(device, { stockVersion = '1.0.44', ramFiles = P1_RAM_FILES, readChunk = 16, writeChunk, signal, progress = () => {}, log = () => {}, readTimeout = 3000, commandPause = 200 } = {}) {
+  constructor(device, { stockVersion = '1.0.44', ramFiles = P1_RAM_FILES, readChunk = 16, writeChunk, signal, progress = () => {}, log = () => {}, readTimeout = 3000, commandPause = 200, label = 'P1' } = {}) {
     const { layout, candidates } = p1Bootloader(stockVersion);
     this.layout = layout; this.candidates = candidates; this.bootloader = null; this.stockVersion = stockVersion;
     this.ramFiles = ramFiles; this.readChunk = readChunk; this.chunkOption = writeChunk;
-    this.device = device; this.signal = signal; this.progress = progress; this.log = log; this.readTimeout = readTimeout; this.commandPause = commandPause;
+    this.device = device; this.signal = signal; this.progress = progress; this.log = log; this.readTimeout = readTimeout; this.commandPause = commandPause; this.label = label;
     this.verified = false; this.commands = false; this.loaded = new Set(); this.pending = null;
     // A bounded trace of what the bootloader actually did, for a bug report from
     // any browser and OS: the log shows it when preparation fails.
@@ -131,13 +143,13 @@ export class P1HidRecovery {
       const p = new Uint8Array(e.data.byteLength + 1); p[0] = e.reportId;
       p.set(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength), 1); this.pending?.(p);
     };
-    this.onDisconnect = (e) => { if (e.device === device) this.rejectRead?.(new Error('P1 USB bootloader disconnected.')); };
+    this.onDisconnect = (e) => { if (e.device === device) this.rejectRead?.(new Error(`${this.label} USB bootloader disconnected.`)); };
   }
   // Data bytes per write frame: the caller's, else the bootloader's own.
   get writeChunk() { return this.chunkOption ?? this.layout.writeChunk; }
   note(text) { if (this.diag.length < 200) this.diag.push(`${(Date.now() - (this.t0 ??= Date.now())).toString().padStart(6)} ms  ${text}`); }
   diagnostics() {
-    return [`P1 HID diagnostics (${globalThis.navigator?.userAgent ?? 'unknown browser'})`, ...this.diag,
+    return [`${this.label} HID diagnostics (${globalThis.navigator?.userAgent ?? 'unknown browser'})`, ...this.diag,
       `reports received: ${this.reports} (${this.stray} unrequested)`].join('\n');
   }
   async open() {
@@ -145,10 +157,10 @@ export class P1HidRecovery {
     if (d.vendorId !== P1_HID_FILTER.vendorId || d.productId !== P1_HID_FILTER.productId || d.productName !== 'USB download gadget'
       || !d.collections.some((c) => c.usagePage === 0xff00 && c.usage === 1
         && c.inputReports.some((r) => r.reportId === 4) && c.outputReports.some((r) => r.reportId === 2))) {
-      throw new Error('Select the P1 USB download gadget. This is not the supported bootloader interface.');
+      throw new Error(`Select the ${this.label} USB download gadget. This is not the supported bootloader interface.`);
     }
-    cancelled(this.signal);
-    try { await d.open(); } catch { throw new Error('Cannot open the P1 bootloader. Close other updaters and check USB/HID access permissions.'); }
+    cancelled(this.signal, this.label);
+    try { await d.open(); } catch { throw new Error(`Cannot open the ${this.label} bootloader. Close other updaters and check USB/HID access permissions.`); }
     this.note(`opened ${d.vendorId?.toString(16)}:${d.productId?.toString(16)} "${d.productName}", collections `
       + JSON.stringify(d.collections.map((c) => ({ page: c.usagePage?.toString(16), usage: c.usage,
         in: c.inputReports?.map((r) => r.reportId), out: c.outputReports?.map((r) => r.reportId) }))));
@@ -156,15 +168,15 @@ export class P1HidRecovery {
     globalThis.navigator?.hid?.addEventListener('disconnect', this.onDisconnect);
   }
   async close() {
-    this.rejectRead?.(new Error('P1 connection closed.'));
+    this.rejectRead?.(new Error(`${this.label} connection closed.`));
     this.device.removeEventListener('inputreport', this.onReport);
     globalThis.navigator?.hid?.removeEventListener('disconnect', this.onDisconnect);
     if (this.device.opened) { try { await this.device.close(); } catch { /* USB re-enumeration */ } }
   }
   async send(kind, body, first = 4) {
-    cancelled(this.signal);
+    cancelled(this.signal, this.label);
     const p = p1Frame(kind, body, first);
-    await deadline(this.device.sendReport(first, p.subarray(1)), 5000, 'P1 USB transfer timed out. Power-cycle and retry preparation.');
+    await deadline(this.device.sendReport(first, p.subarray(1)), 5000, `${this.label} USB transfer timed out. Power-cycle and retry preparation.`);
   }
   readable(address, size) {
     const { table: TABLE, magic: MAGIC_ADDRESS, fingerprints: FINGERPRINTS } = this.layout;
@@ -175,10 +187,10 @@ export class P1HidRecovery {
       || Object.values(this.ramFiles).some(([a, n]) => address >= a && address + size <= a + n));
   }
   async read(address, size, timeout = this.readTimeout) {
-    if (!this.readable(address, size)) throw new Error('P1 read outside approved RAM windows.');
+    if (!this.readable(address, size)) throw new Error(`${this.label} read outside approved RAM windows.`);
     const data = new Uint8Array(size);
     for (let offset = 0; offset < size;) {
-      cancelled(this.signal);
+      cancelled(this.signal, this.label);
       const count = Math.min(this.readChunk, size - offset);
       // Input report 4 is only 64 bytes. The protocol adds 48 bytes of headers.
       // readChunk is the data bytes per reply (P1: 16 → 64-byte report; the
@@ -190,13 +202,13 @@ export class P1HidRecovery {
       let p;
       try {
         await this.send(5, setup('ufgt', count, address + offset));
-        try { p = await deadline(reply, timeout, 'No compatible P1 bootloader reply.'); } catch (e) { this.note(`read 0x${(address + offset).toString(16)} timed out after ${timeout} ms (${this.reports} reports so far)`); throw e; }
+        try { p = await deadline(reply, timeout, `No compatible ${this.label} bootloader reply.`); } catch (e) { this.note(`read 0x${(address + offset).toString(16)} timed out after ${timeout} ms (${this.reports} reports so far)`); throw e; }
       } finally { this.pending = this.rejectRead = null; }
       const v = new DataView(p.buffer, p.byteOffset, p.byteLength);
       if (p.length !== 48 + count || !equal(p.subarray(0, 8), MAGIC) || p[28] !== 1
         || v.getUint32(20, true) !== 1 || v.getUint32(24, true) !== 0
         || v.getUint16(36, true) !== 2 || v.getUint16(38, true) !== 12
-        || v.getUint32(40, true) !== count || v.getUint32(44, true) !== 0) throw new Error('Malformed P1 RAM reply.');
+        || v.getUint32(40, true) !== count || v.getUint32(44, true) !== 0) throw new Error(`Malformed ${this.label} RAM reply.`);
       data.set(p.subarray(48), offset); offset += count;
     }
     return data;
@@ -218,7 +230,7 @@ export class P1HidRecovery {
     let found = null;
     for (const id of this.candidates) {
       this.layout = layouts[id];
-      try { if (equal(await this.read(this.layout.magic, 8, 350), MAGIC)) { found = id; break; } } catch (e) { cancelled(this.signal); }
+      try { if (equal(await this.read(this.layout.magic, 8, 350), MAGIC)) { found = id; break; } } catch (e) { cancelled(this.signal, this.label); }
     }
     this.note(found ? `${found} bootloader already answers on report 4` : 'no reply yet; probing');
     for (const id of this.candidates) {
@@ -229,12 +241,12 @@ export class P1HidRecovery {
     }
     if (!found) {
       const tried = this.candidates.map((id) => FAMILY[id]).join(' and ');
-      throw new Error(`No compatible P1 bootloader reply after ${PROBE_ATTEMPTS} probes${this.candidates.length > 1 ? ' of each' : ''} (tried the ${tried} bootloader${this.candidates.length > 1 ? 's' : ''}; ${this.reports} reports seen). Quit the browser completely, power-cycle the unit (cut its external power too) and retry; if it still fails, copy the log into a bug report.`);
+      throw new Error(`No compatible ${this.label} bootloader reply after ${PROBE_ATTEMPTS} probes${this.candidates.length > 1 ? ' of each' : ''} (tried the ${tried} bootloader${this.candidates.length > 1 ? 's' : ''}; ${this.reports} reports seen). Quit the browser completely, power-cycle the unit (cut its external power too) and retry; if it still fails, copy the log into a bug report.`);
     }
     this.layout = layouts[found]; this.bootloader = found;
     const { table: TABLE, callback: CALLBACK, command: COMMAND } = this.layout;
     for (const f of policy(found)) {
-      if (await sha256(await this.read(f.address, f.size)) !== f.sha256) throw new Error(`Unsupported P1 bootloader version for ${FAMILY[found]}: it answers like that one, but its code does not match; no firmware was written. Power-cycle the unit and check its stock version.`);
+      if (await sha256(await this.read(f.address, f.size)) !== f.sha256) throw new Error(`Unsupported ${this.label} bootloader version for ${FAMILY[found]}: it answers like that one, but its code does not match; no firmware was written. Power-cycle the unit and check its stock version.`);
     }
     const table = await this.read(TABLE, 168), v = new DataView(table.buffer);
     for (let i = 0; i < 7; i++) {
@@ -242,14 +254,14 @@ export class P1HidRecovery {
       const pointer = v.getBigUint64(i * 24 + 16, true);
       const expected = this.layout.callbacks[i];
       if (v.getBigUint64(i * 24, true) !== BigInt(expectedKind) || v.getBigUint64(i * 24 + 8, true) !== 0n
-        || pointer !== BigInt(expected) && !(i === 6 && pointer === BigInt(COMMAND))) throw new Error('Unrecognized P1 bootloader dispatch table; no firmware was written.');
+        || pointer !== BigInt(expected) && !(i === 6 && pointer === BigInt(COMMAND))) throw new Error(`Unrecognized ${this.label} bootloader dispatch table; no firmware was written.`);
     }
     this.verified = true;
     const callback = new Uint8Array(8); new DataView(callback.buffer).setBigUint64(0, BigInt(COMMAND), true);
     await this.write(CALLBACK, callback);
-    if (!equal(await this.read(CALLBACK, 8), callback)) throw new Error('P1 RAM callback verification failed.');
+    if (!equal(await this.read(CALLBACK, 8), callback)) throw new Error(`${this.label} RAM callback verification failed.`);
     this.commands = true;
-    this.log(`${this.candidates.length > 1 ? 'Detected and verified' : 'Verified'} the P1 ${FAMILY[found]} bootloader; enabled temporary RAM recovery commands.`);
+    this.log(`${this.candidates.length > 1 ? 'Detected and verified' : 'Verified'} the ${this.label} ${FAMILY[found]} bootloader; enabled temporary RAM recovery commands.`);
   }
   // The probe for this.layout. Some hosts need it more than once, or the HID
   // handle reopened after it, before replies arrive: retry that, nothing more.
@@ -265,7 +277,7 @@ export class P1HidRecovery {
       await this.send(4, Uint8Array.of(4), 255);
       this.note(`probe ${attempt}/${PROBE_ATTEMPTS} sent`);
       try {
-        if (!equal(await this.read(MAGIC_ADDRESS, 8, attempt === 1 ? this.readTimeout : Math.min(this.readTimeout, 1500)), MAGIC)) throw new Error('Unsupported P1 bootloader. Power-cycle the unit.');
+        if (!equal(await this.read(MAGIC_ADDRESS, 8, attempt === 1 ? this.readTimeout : Math.min(this.readTimeout, 1500)), MAGIC)) throw new Error(`Unsupported ${this.label} bootloader. Power-cycle the unit.`);
         return true;
       } catch (e) {
         if (!/No compatible/.test(e.message)) throw e;
@@ -277,7 +289,7 @@ export class P1HidRecovery {
   async write(address, data) {
     const CALLBACK = this.layout.callback;
     if (!this.verified || !(address === CALLBACK && data.length === 8 || address === SCRATCH && data.length === 4
-      || Object.values(this.ramFiles).some(([a, n]) => address === a && data.length > 0 && data.length <= n))) throw new Error('Unverified or out-of-range P1 RAM write.');
+      || Object.values(this.ramFiles).some(([a, n]) => address === a && data.length > 0 && data.length <= n))) throw new Error(`Unverified or out-of-range ${this.label} RAM write.`);
     await this.send(4, setup('uftr', data.length, address));
     for (let offset = 0; offset < data.length;) {
       // The vendor handler treats every 16-byte body as a transfer setup.
@@ -290,7 +302,7 @@ export class P1HidRecovery {
   }
   async upload(name, bytes) {
     const policy = this.ramFiles[name];
-    if (!this.commands || !policy || !bytes.length || bytes.length > policy[1]) throw new Error('Invalid P1 recovery image.');
+    if (!this.commands || !policy || !bytes.length || bytes.length > policy[1]) throw new Error(`Invalid ${this.label} recovery image.`);
     const [address] = policy;
     this.loaded.delete(name);
     await this.write(address, bytes);
@@ -302,16 +314,16 @@ export class P1HidRecovery {
       for (const c of [`set a ${address.toString(16)}`, `set n ${bytes.length.toString(16)}`, `set s ${SCRATCH.toString(16)}`, 'crc32 $a $n $s']) await this.command(c);
     } else await this.send(6, new TextEncoder().encode(`crc32 ${address.toString(16)} ${bytes.length.toString(16)} ${SCRATCH.toString(16)}`));
     const result = await this.read(SCRATCH, 4);
-    if (new DataView(result.buffer).getUint32(0) !== expected) throw new Error(`P1 ${name} RAM checksum mismatch; recovery will not boot.`);
-    this.loaded.add(name); this.log(`Verified ${name} in P1 RAM (${bytes.length} bytes).`);
+    if (new DataView(result.buffer).getUint32(0) !== expected) throw new Error(`${this.label} ${name} RAM checksum mismatch; recovery will not boot.`);
+    this.loaded.add(name); this.log(`Verified ${name} in ${this.label} RAM (${bytes.length} bytes).`);
   }
   // One short U-Boot command (the v2 loader), given time to run before the next.
   async command(text) {
-    if (!this.commands || text.length > 15) throw new Error(`Invalid P1 bootloader command: ${text}`);
+    if (!this.commands || text.length > 15) throw new Error(`Invalid ${this.label} bootloader command: ${text}`);
     await this.send(6, new TextEncoder().encode(text)); await sleep(this.commandPause);
   }
   async boot() {
-    if (!this.commands || Object.keys(this.ramFiles).some((name) => !this.loaded.has(name))) throw new Error('All P1 recovery images must be verified before boot.');
+    if (!this.commands || Object.keys(this.ramFiles).some((name) => !this.loaded.has(name))) throw new Error(`All ${this.label} recovery images must be verified before boot.`);
     if (this.layout.shortCommands) {
       for (const c of P1_V2_BOOTARGS) await this.command(c);
       for (const c of ['set a 24400000', 'set r 26000000', 'set f 22080000']) await this.command(c);
